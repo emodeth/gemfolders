@@ -265,6 +265,8 @@ export const injectFolderWidget = (): boolean => {
     const spinnerStyle = document.createElement("style");
     spinnerStyle.id = spinnerStyleId;
     spinnerStyle.textContent = `
+      side-navigation-content mat-spinner,
+      side-navigation-content mat-progress-spinner,
       side-navigation mat-spinner,
       side-navigation mat-progress-spinner,
       [role="navigation"] mat-spinner,
