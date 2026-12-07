@@ -12,10 +12,17 @@ const TITLE_SELECTORS = [
   "h3"
 ] as const
 
+// Order matters: real sidebar containers first. Gemini's redesigned sidebar
+// (side-navigation-v2) renders several small `mat-nav-list[role="navigation"]`
+// lists inside it, so the generic role/nav selectors must stay last or they
+// resolve to the "New chat" list instead of the whole sidebar.
 const SIDEBAR_ROOT_SELECTORS = [
   '[data-test-id="side-nav"]',
-  '[role="navigation"]',
+  "side-navigation-content",
+  "bard-sidenav",
+  "side-navigation-v2",
   "side-navigation",
+  '[role="navigation"]',
   "nav"
 ] as const
 
@@ -432,7 +439,8 @@ const RECENTS_SECTION_SELECTORS = [
   '[data-test-id="conversation-list"]',
   '[data-test-id="recent-conversations"]',
   '[data-test-id*="recent"]',
-  "infinite-scroller.chat-history"
+  "infinite-scroller.chat-history",
+  ".chat-history"
 ] as const
 
 const RECENTS_SECTION_WRAPPER_SELECTOR =
@@ -532,7 +540,10 @@ export const findRecentsSectionContainer = (): Element | null => {
       // `.chat-history-list` lives inside the expandable Recents content.
       // Anchor to the outer section so the widget is its sibling, not its
       // first list item.
-      return section.closest(RECENTS_SECTION_WRAPPER_SELECTOR) ?? section
+      const wrapper =
+        section.closest(RECENTS_SECTION_WRAPPER_SELECTOR) ??
+        section.closest(".chat-history")
+      return wrapper && sidebar.contains(wrapper) ? wrapper : section
     }
   }
 
