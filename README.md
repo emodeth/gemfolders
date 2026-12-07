@@ -32,11 +32,10 @@
 
 Stop losing important threads. Gemfolders is a browser extension that brings structure to your Google Gemini workflow with native folders, instant search, and bookmarks — all directly inside Gemini's sidebar.
 
-## 🛠️ What's New in v2.0.4
+## 🛠️ What's New in v2.0.5
 
-- **Accounts are back** — Sign in with Google or a Magic Link from the Account tab to sync your folders and bookmarks across devices.
-- **Free and Pro plans are back** — Signing in for free doubles your limits, and Pro removes them. Your existing folders and bookmarks are always kept.
-- **Reliability and performance improvements.**
+- **Works with Gemini's new sidebar** — Folders dock inside Gemini's left sidebar again after Google's latest interface update.
+- **Extension options page fixed** — "Extension options" in Chrome no longer shows an endless loading spinner.
 
 ## ✨ Features
 
