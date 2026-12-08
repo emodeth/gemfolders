@@ -206,6 +206,12 @@ const injectStyles = () => {
       color: var(--gemfolders-folder-hover);
     }
 
+    .${FOLDER_BUTTON_CLASS}[data-active="true"],
+    .${FOLDER_BUTTON_CLASS}[data-active="true"]:hover,
+    .${FOLDER_BUTTON_CLASS}[data-active="true"]:focus-visible {
+      color: color-mix(in srgb, var(--gemfolders-folder-color, currentColor) 85%, currentColor);
+    }
+
     .${ACTIONS_WRAPPER_CLASS} button:focus-visible {
       box-shadow: 0 0 0 2px var(--gemfolders-action-focus-ring);
     }
@@ -312,6 +318,9 @@ const refreshFolderButton = (button: HTMLButtonElement, chatId: string) => {
   button.title = label
   button.setAttribute("aria-label", label)
   button.dataset.active = String(inFolder)
+  const folderColor = inFolder ? getChatFolderColor(foldersCache, chatId) : null
+  if (folderColor) button.style.setProperty("--gemfolders-folder-color", folderColor)
+  else button.style.removeProperty("--gemfolders-folder-color")
 }
 
 const refreshAllButtons = () => {
