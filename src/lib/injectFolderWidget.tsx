@@ -73,6 +73,13 @@ const getShadowStyles = () => {
       width: 100%;
       padding: 8px 0 16px 0;
       display: block;
+      position: relative;
+    }
+
+    /* Tooltips open above the header; lift the widget over the Gemini rows
+       that precede it so they can't paint on top of the tooltip. */
+    :host(:hover) {
+      z-index: 1;
     }
 
     :host > div {
