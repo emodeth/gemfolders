@@ -43,8 +43,8 @@ const originClasses = {
 // it) points at the trigger while the bubble is free to overhang either way.
 const bubbleAlignClasses = {
   center: "organizer-self-center",
-  start: "organizer-self-start organizer--ml-1",
-  end: "organizer-self-end organizer--mr-1"
+  start: "organizer-self-start",
+  end: "organizer-self-end"
 }
 
 const Tooltip = ({

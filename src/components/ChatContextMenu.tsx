@@ -184,7 +184,7 @@ const ChatContextMenu: React.FC = () => {
 
       <ContextMenuItem
         icon={<Trash2 {...menuIconProps} />}
-        label={t("delete")}
+        label={t("remove")}
         isDanger
         onClick={handleChatDelete}
       />

@@ -26,7 +26,7 @@ const DeleteChatModal: React.FC = () => {
         icon={<MessageSquareText size={16} />}
         title={
           <>
-            {t("delete")} {chatName}
+            {t("remove")} {chatName}
           </>
         }
         onClose={onClose}
@@ -37,7 +37,7 @@ const DeleteChatModal: React.FC = () => {
           {t("cancel")}
         </Button>
         <Button variant="destructive" onClick={handleDelete}>
-          {t("delete")}
+          {t("remove")}
         </Button>
       </ModalFooter>
     </ModalCard>
