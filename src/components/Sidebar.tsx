@@ -95,7 +95,7 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
         </h2>
       </div>
 
-      <div className="organizer-flex-1 organizer-overflow-y-auto">
+      <div className="organizer-flex-1 organizer-overflow-y-auto organizer-overflow-x-hidden">
         {renderTabContent()}
       </div>
 
