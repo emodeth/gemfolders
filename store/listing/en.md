@@ -17,27 +17,31 @@ Organize Google Gemini chats with folders, subfolders, bookmarks and search. Dra
 ## Full description
 
 ```
-Gemfolders brings folders, bookmarks and search to the Google Gemini sidebar, so your chats stop disappearing into one long list.
+Gemfolders brings folders, bookmarks, saved prompts and search to the Google Gemini sidebar, so your chats stop disappearing into one long list.
+
+NEW IN 2.1.0
+• Prompt library: save the prompts you reuse and insert them by typing / in an empty message box.
+• Bulk move (Pro): select several chats and move them at once.
+• Try Pro free for 7 days, no card needed.
+• New languages: Português (Brasil), Français and 日本語.
 
 FEATURES
 • Folders and subfolders: group your Gemini chats by project, client, topic or anything else.
-• Drag & drop: move chats and folders around in a few seconds.
+• Drag & drop: rearrange your folders and the chats inside them in seconds.
 • Bookmarks: pin the chats you come back to most and open them in one click.
-• Prompts: save prompts you reuse and insert them by typing / in the message box.
 • Search: find any organized chat or bookmark by its title.
-• Native-feeling integration: folders appear right inside Gemini's own sidebar, matching its look in light and dark mode.
-• Optional cloud sync: sign in with Google or a magic link to keep your folders and bookmarks backed up.
+• Native look: folders appear right inside Gemini's own sidebar, in light and dark mode.
+• Optional cloud sync: sign in with Google or an email link to back up your folders, bookmarks and prompts and use them on your other devices.
 • Works without an account: 5 folders and 5 bookmarks, no sign-up needed. A free account raises that to 10 folders and 10 bookmarks.
 
 GEMFOLDERS PRO
 • Unlimited folders, subfolders and bookmarks
-• Sync across all your devices
+• Unlimited saved prompts
+• Move several chats at once
 • Lifetime: $29.99 one-time payment, or Monthly: $3.99
-• 7-day free trial for signed-in users
-• Unlimited saved prompts, and moving several chats at once
 
 PRIVACY
-Your chat messages never leave Gemini. Gemfolders only stores your folders, bookmarks (chat titles and links) and saved prompts, and its anonymous usage stats (feature counts only) can be turned off in Settings.
+Gemfolders never collects your chat messages. It stores your folders, bookmarks (chat titles and links) and saved prompts in your browser, and in your account if you sign in. Anonymous usage stats can be turned off in Settings.
 ```
 
 ## Keywords
