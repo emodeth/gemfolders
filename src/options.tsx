@@ -1,6 +1,8 @@
-import { useEffect, useState } from "react"
+import icon from "data-base64:../assets/icon.png"
+import { ExternalLink } from "lucide-react"
+import { useEffect, useState, type ReactNode } from "react"
 import { track } from "~lib/analytics"
-import { usePageI18n } from "~lib/i18n"
+import { usePageI18n, type TranslationKey } from "~lib/i18n"
 import { supabase } from "~lib/supabase"
 import { buildCheckoutUrl, POLAR_CHECKOUT_LINKS } from "~types/subscription"
 import "./options.css"
@@ -20,11 +22,61 @@ const HAS_AUTH_PARAMS = /(access_token|refresh_token|code|token_hash|error)=/.te
   `${globalThis.location.hash}${globalThis.location.search}`
 )
 
-const MESSAGES: Record<View, string> = {
-  "signing-in": "Signing in to Gemfolders...",
-  "signed-in": "Signed in successfully! You are being redirected to Gemini",
-  idle: "Gemfolders settings live inside Gemini. Open Gemini and click the Gemfolders button to manage your folders, bookmarks and settings.",
-  failed: "Couldn't sign in or session expired. Please try again from Gemini."
+// An expired or used link comes back with an error, so there is nothing to wait for.
+const HAS_AUTH_ERROR = /[#?&]error=/.test(
+  `${globalThis.location.hash}${globalThis.location.search}`
+)
+
+const TEXTS: Record<View, [title: TranslationKey | null, text: TranslationKey]> = {
+  "signing-in": ["pageSigningIn", "pageSigningInBody"],
+  "signed-in": ["pageSignedIn", "pageSignedInBody"],
+  idle: [null, "pageSettingsBody"],
+  failed: ["pageSignInFailed", "pageSignInFailedBody"]
+}
+
+const BADGES: Partial<Record<View, ReactNode>> = {
+  "signing-in": <path d="M12 3a9 9 0 1 1-9 9" />,
+  "signed-in": <path d="M5 12.5l4.5 4.5L19 7.5" />,
+  failed: <path d="M12 6v7M12 17.6v.1" />
+}
+
+/** Same look as the website's 404 and payment pages. Nothing moves between states. */
+const Page = ({
+  title,
+  text,
+  view,
+  children
+}: {
+  title: string
+  text?: string
+  view?: View
+  children?: ReactNode
+}) => (
+  <main className="options-page" data-view={view}>
+    <div className="options-icon">
+      <img src={icon} alt="Gemfolders" />
+      {view && BADGES[view] && (
+        <span className="options-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24">{BADGES[view]}</svg>
+        </span>
+      )}
+    </div>
+    <div role="status">
+      <h1 className="options-title">{title}</h1>
+      <p className="options-text">{text}</p>
+    </div>
+    <div className="options-actions">{children}</div>
+  </main>
+)
+
+const OpenGemini = () => {
+  const { t } = usePageI18n()
+  return (
+    <a className="options-button" href={GEMINI_URL}>
+      {t("welcomeOpenGemini")}
+      <ExternalLink size={16} aria-hidden="true" />
+    </a>
+  )
 }
 
 const isUpgradeHash = () => globalThis.location.hash === UPGRADE_HASH
@@ -60,40 +112,30 @@ const UpgradeView = () => {
     )
   }
 
+  if (user === undefined) return <Page title={t("upgradeTitle")} />
+  if (!user) {
+    return (
+      <Page title={t("upgradeTitle")} text={t("upgradeSignInFirst")}>
+        <OpenGemini />
+      </Page>
+    )
+  }
+
   return (
-    <div className="options-container">
-      <div className="options-card">
-        <h2 className="title">{t("upgradeTitle")}</h2>
-        {user === undefined ? (
-          <div className="spinner"></div>
-        ) : user ? (
-          <>
-            <p className="status">{t("upgradeSubtitle")}</p>
-            <div className="options-plans">
-              <button
-                type="button"
-                className="options-link options-plan"
-                onClick={() => openCheckout("lifetime")}>
-                {t("upgradeLifetime")}
-              </button>
-              <button
-                type="button"
-                className="options-link options-link-secondary options-plan"
-                onClick={() => openCheckout("monthly")}>
-                {t("upgradeMonthly")}
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <p className="status">{t("upgradeSignInFirst")}</p>
-            <a className="options-link" href={GEMINI_URL}>
-              {t("welcomeOpenGemini")}
-            </a>
-          </>
-        )}
-      </div>
-    </div>
+    <Page title={t("upgradeTitle")} text={t("upgradeSubtitle")}>
+      <button
+        type="button"
+        className="options-button"
+        onClick={() => openCheckout("lifetime")}>
+        {t("upgradeLifetime")}
+      </button>
+      <button
+        type="button"
+        className="options-button options-button-outline"
+        onClick={() => openCheckout("monthly")}>
+        {t("upgradeMonthly")}
+      </button>
+    </Page>
   )
 }
 
@@ -103,7 +145,7 @@ const IndexOptions = () => {
     () => !HAS_AUTH_PARAMS && isUpgradeHash()
   )
   const [view, setView] = useState<View>(() =>
-    HAS_AUTH_PARAMS ? "signing-in" : "idle"
+    HAS_AUTH_ERROR ? "failed" : HAS_AUTH_PARAMS ? "signing-in" : "idle"
   )
 
   useEffect(() => {
@@ -142,30 +184,17 @@ const IndexOptions = () => {
 
   if (showUpgrade) return <UpgradeView />
 
-  const isWaiting = view === "signing-in" || view === "signed-in"
+  const [title, text] = TEXTS[view]
 
   return (
-    <div className="options-container">
-      <div className="options-card">
-        {isWaiting && <div className="spinner"></div>}
-
-        <h2 className="title">Gemfolders</h2>
-        <p className="status">{MESSAGES[view]}</p>
-
-        {!isWaiting && (
-          <a className="options-link" href={GEMINI_URL}>
-            Open Gemini
-          </a>
-        )}
-        {view === "idle" && (
-          <p>
-            <a className="options-secondary-link" href={UPGRADE_HASH}>
-              {t("upgradeLink")}
-            </a>
-          </p>
-        )}
-      </div>
-    </div>
+    <Page view={view} title={title ? t(title) : "Gemfolders"} text={t(text)}>
+      {view !== "signing-in" && <OpenGemini />}
+      {view === "idle" && (
+        <a className="options-button options-button-outline" href={UPGRADE_HASH}>
+          {t("upgradeLink")}
+        </a>
+      )}
+    </Page>
   )
 }
 
