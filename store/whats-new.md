@@ -1,6 +1,6 @@
-# What's new: next release
+# What's new in 2.1.0
 
-Release notes for the next version (after 2.0.7). Paste the "Store / website" block into the Chrome Web Store description update or the gemfolders.com changelog; the "Details" section is for GitHub releases.
+Release notes for 2.1.0 (after 2.0.7). Paste the "Store / website" block into the Chrome Web Store description update or the gemfolders.com changelog; the "Details" section is for GitHub releases.
 
 ## Store / website (short)
 
@@ -11,9 +11,10 @@ What's new in Gemfolders
 • Try Pro free for 7 days when signed in.
 • Privacy-friendly anonymous usage stats, with an opt-out in Settings.
 • A notice if a Gemini layout change affects Gemfolders.
-• New welcome page and clearer guidance for creating your first folder.
-• New languages: Português (Brasil), Français and 日本語 (planned in this release).
-• Coming: Microsoft Edge and Firefox support.
+• Save prompts and insert them by typing / in the message box.
+• Select several chats and move them at once (Pro).
+• A short welcome dialog. No account needed to start.
+• New languages: Português (Brasil), Français and 日本語.
 ```
 
 ## Details
@@ -32,11 +33,13 @@ What's new in Gemfolders
 - **Gemini layout-change notice.** If Google changes Gemini's page in a way that breaks part of the integration, Gemfolders now tells you, instead of failing silently, while we ship a fix.
 
 ### Getting started
-- **Welcome page** after install that explains the basics.
+- **Welcome dialog** after install that explains the basics. You can continue without an account.
+- **Prompt library.** Save prompts and insert them with `/` or Ctrl+Shift+P.
+- **Bulk move (Pro).** Select several chats and move them together.
 - **Better first-folder guidance** so new users find "Create folder" right away.
 
 ### Languages
-- **Português (Brasil), Français, 日本語**: planned in this release.
+- **Português (Brasil), Français, 日本語**.
 
 ### Coming
 - **Microsoft Edge and Firefox** support is on the way.

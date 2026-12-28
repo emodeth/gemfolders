@@ -23,6 +23,7 @@ FONCTIONNALITÉS
 • Dossiers et sous-dossiers : regroupez vos chats Gemini par projet, client, sujet ou selon vos besoins.
 • Glisser-déposer : déplacez chats et dossiers en quelques secondes.
 • Favoris : épinglez les chats que vous consultez le plus et ouvrez-les en un clic.
+• Prompts : enregistrez vos prompts récurrents et insérez-les en tapant / dans le champ de message.
 • Recherche : retrouvez n'importe quel chat classé ou favori grâce à son titre.
 • Intégration native : les dossiers s'affichent directement dans la barre latérale de Gemini, avec le même style en mode clair comme en mode sombre.
 • Synchronisation cloud facultative : connectez-vous avec Google ou par lien magique pour sauvegarder vos dossiers et favoris.
@@ -33,10 +34,10 @@ GEMFOLDERS PRO
 • Synchronisation sur tous vos appareils
 • À vie : 29,99 $ en paiement unique, ou mensuel : 3,99 $
 • Essai gratuit de 7 jours pour les utilisateurs connectés
-• Bientôt dans Pro : bibliothèque de prompts, export et actions groupées
+• Prompts enregistrés illimités et déplacement de plusieurs chats à la fois
 
 CONFIDENTIALITÉ
-Vos messages ne quittent jamais Gemini. Gemfolders ne stocke que vos dossiers et favoris (titres et liens des chats), et ses statistiques d'utilisation anonymes (simples compteurs de fonctionnalités) peuvent être désactivées dans les Paramètres.
+Vos messages ne quittent jamais Gemini. Gemfolders ne stocke que vos dossiers, vos favoris (titres et liens des chats) et vos prompts enregistrés, et ses statistiques d'utilisation anonymes (simples compteurs de fonctionnalités) peuvent être désactivées dans les Paramètres.
 ```
 
 ## Mots-clés

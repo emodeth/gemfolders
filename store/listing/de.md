@@ -23,6 +23,7 @@ FUNKTIONEN
 • Ordner und Unterordner: Sortiere deine Gemini-Chats nach Projekt, Kunde, Thema oder was immer du brauchst.
 • Drag & Drop: Verschiebe Chats und Ordner in wenigen Sekunden.
 • Lesezeichen: Markiere deine wichtigsten Chats und öffne sie mit einem Klick.
+• Prompts: Speichere Prompts, die du oft brauchst, und füge sie mit / im Nachrichtenfeld ein.
 • Suche: Finde jeden einsortierten Chat und jedes Lesezeichen über den Titel.
 • Nahtlose Integration: Die Ordner erscheinen direkt in Geminis eigener Seitenleiste – passend zum Design im hellen und dunklen Modus.
 • Optionale Cloud-Synchronisierung: Melde dich mit Google oder per Magic Link an, um deine Ordner und Lesezeichen zu sichern.
@@ -33,10 +34,10 @@ GEMFOLDERS PRO
 • Synchronisierung über alle deine Geräte
 • Lifetime: 29,99 $ als Einmalzahlung oder monatlich: 3,99 $
 • 7 Tage kostenlos testen (für angemeldete Nutzer)
-• Demnächst in Pro: Prompt-Bibliothek, Export und Massenaktionen
+• Unbegrenzt viele gespeicherte Prompts und mehrere Chats auf einmal verschieben
 
 DATENSCHUTZ
-Deine Chat-Nachrichten verlassen Gemini nie. Gemfolders speichert nur deine Ordner und Lesezeichen (Chat-Titel und Links), und die anonyme Nutzungsstatistik (nur Funktionszähler) lässt sich in den Einstellungen abschalten.
+Deine Chat-Nachrichten verlassen Gemini nie. Gemfolders speichert nur deine Ordner, Lesezeichen (Chat-Titel und Links) und gespeicherten Prompts, und die anonyme Nutzungsstatistik (nur Funktionszähler) lässt sich in den Einstellungen abschalten.
 ```
 
 ## Schlüsselwörter
