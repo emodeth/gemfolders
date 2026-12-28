@@ -23,6 +23,7 @@ import { TrialEndingBanner } from "./TrialReminders";
 import { useFolder } from "../context/FolderContext";
 import { useChat } from "../context/ChatContext";
 import { useI18n } from "../lib/i18n";
+import { getRememberedTab, rememberTab } from "../lib/panelState";
 import { AUTH_ENABLED, PROMPT_LIBRARY_ENABLED } from "../lib/featureFlags";
 
 type TabType = "folders" | "bookmarks" | "prompts" | "account" | "settings";
@@ -48,7 +49,12 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
   );
   const disabledTabs: string[] = [];
 
-  const [activeTab, setActiveTab] = useState<TabType>("folders");
+  const [activeTab, setActiveTab] = useState<TabType>(
+    () => tabs.find((tab) => tab.id === getRememberedTab())?.id ?? "folders"
+  );
+
+  useEffect(() => rememberTab(activeTab), [activeTab]);
+
   const { contextMenu } = useFolder();
   const { chatContextMenu } = useChat();
 

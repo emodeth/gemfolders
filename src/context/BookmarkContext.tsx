@@ -9,6 +9,7 @@ import {
 import { pullBookmarks, pushBookmarks, shouldPullFromCloud } from "../lib/cloudStorage"
 import { useAuth } from "./AuthContext"
 import toast from "react-hot-toast"
+import { useI18n } from "~lib/i18n"
 
 interface TierLimitOptions {
   canAdd?: () => boolean
@@ -27,6 +28,7 @@ interface BookmarkContextType {
 export const BookmarkContext = createContext<BookmarkContextType | undefined>(undefined)
 
 export const BookmarkProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  const { t } = useI18n()
   const [bookmarks, setBookmarks] = useState<BookmarkedChat[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const { user } = useAuth()
@@ -122,10 +124,10 @@ export const BookmarkProvider: React.FC<{ children: ReactNode }> = ({ children }
           detail: { bookmarks: updatedBookmarks },
         })
       )
-      toast.success("Chat bookmarked")
+      toast.success(t("chatBookmarked"))
     } catch (error) {
       console.error("Failed to add bookmark:", error)
-      toast.error("Failed to bookmark chat")
+      toast.error(t("bookmarkFailed"))
     }
   }
 
@@ -138,10 +140,10 @@ export const BookmarkProvider: React.FC<{ children: ReactNode }> = ({ children }
           detail: { bookmarks: updatedBookmarks },
         })
       )
-      toast.success("Bookmark removed")
+      toast.success(t("bookmarkRemoved"))
     } catch (error) {
       console.error("Failed to remove bookmark:", error)
-      toast.error("Failed to remove bookmark")
+      toast.error(t("bookmarkRemoveFailed"))
     }
   }
 

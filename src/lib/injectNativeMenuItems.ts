@@ -14,7 +14,7 @@ import {
   watchDomAnchor
 } from "./geminiDom"
 import {
-  ADD_TO_FOLDER_MENU_LABEL,
+  getFolderMenuLabel,
   getBookmarkMenuIconSvg,
   getBookmarkMenuLabel,
   getFolderMenuIconSvg
@@ -437,9 +437,9 @@ const refreshInjectedMenuItems = (menuContent: HTMLElement, chatId: string) => {
   )
   if (folderItem) {
     const inFolder = isChatInAnyFolder(foldersCache, chatId)
-    updateMenuItemLabel(folderItem, ADD_TO_FOLDER_MENU_LABEL)
-    folderItem.title = ADD_TO_FOLDER_MENU_LABEL
-    folderItem.setAttribute("aria-label", ADD_TO_FOLDER_MENU_LABEL)
+    updateMenuItemLabel(folderItem, getFolderMenuLabel(false))
+    folderItem.title = getFolderMenuLabel(false)
+    folderItem.setAttribute("aria-label", getFolderMenuLabel(false))
     setMenuItemLucideIcon(folderItem, getFolderMenuIconSvg(inFolder))
   }
 }
@@ -496,7 +496,7 @@ const injectItemsIntoMenu = (menuPanel: HTMLElement): boolean => {
       const folderItem = createMenuItemFromTemplate(
         menuPanel,
         "folder",
-        ADD_TO_FOLDER_MENU_LABEL,
+        getFolderMenuLabel(false),
         getFolderMenuIconSvg(inFolder),
         () => handleFolderClick(chatId, chatTitle)
       )

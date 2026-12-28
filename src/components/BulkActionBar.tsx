@@ -74,37 +74,41 @@ const BulkActionBar: React.FC<BulkActionBarProps> = ({ selectedIds, onClear }) =
   }
 
   const buttonClass =
-    "organizer-flex organizer-items-center organizer-gap-1 organizer-rounded-md organizer-px-2 organizer-py-1 organizer-text-xs organizer-font-medium organizer-text-text-primary hover:organizer-bg-bg-surface-hover disabled:organizer-opacity-40"
+    "organizer-flex organizer-flex-auto organizer-items-center organizer-justify-center organizer-gap-1 organizer-whitespace-nowrap organizer-rounded-md organizer-bg-bg-input organizer-px-2 organizer-py-1 organizer-text-xs organizer-font-medium organizer-text-text-primary hover:organizer-bg-bg-surface-hover disabled:organizer-opacity-40"
 
   return (
     <div
       role="toolbar"
       aria-label={t("bulkSelected", { count: summary.total })}
-      className="organizer-sticky organizer-top-0 organizer-z-10 organizer-mb-2 organizer-flex organizer-items-center organizer-gap-1 organizer-rounded-lg organizer-bg-bg-card organizer-px-2 organizer-py-1.5 organizer-shadow-sm modal-animate-fade">
-      <span className="organizer-text-xs organizer-font-semibold organizer-text-text-primary organizer-mr-auto organizer-pl-1">
-        {t("bulkSelected", { count: summary.total })}
-      </span>
-      <button type="button" className={buttonClass} onClick={handleMove}>
-        <FolderInput size={14} />
-        {t("bulkMove")}
-      </button>
-      <button
-        type="button"
-        className={buttonClass}
-        onClick={handleRemove}
-        title={removable === 0 ? t("bulkRemoveChatsOnly") : undefined}>
-        <FolderMinus size={14} />
-        {t("bulkRemove")}
-      </button>
-      <Tooltip text={t("bulkClear")} position="bottom">
+      className="organizer-sticky organizer-bottom-0 organizer-z-10 organizer-mt-2 organizer-flex organizer-flex-col organizer-gap-1.5 organizer-rounded-lg organizer-bg-bg-card organizer-p-2 organizer-shadow-sm modal-animate-fade">
+      <div className="organizer-flex organizer-items-center organizer-justify-between">
+        <span className="organizer-text-xs organizer-font-semibold organizer-text-text-primary organizer-whitespace-nowrap organizer-pl-1">
+          {t("bulkSelected", { count: summary.total })}
+        </span>
+        <Tooltip text={t("bulkClear")} position="left">
+          <button
+            type="button"
+            aria-label={t("bulkClear")}
+            className="organizer-rounded-md organizer-p-1 organizer-text-text-secondary hover:organizer-text-text-primary"
+            onClick={onClear}>
+            <X size={14} />
+          </button>
+        </Tooltip>
+      </div>
+      <div className="organizer-flex organizer-flex-wrap organizer-gap-1.5">
+        <button type="button" className={buttonClass} onClick={handleMove}>
+          <FolderInput size={14} />
+          {t("bulkMove")}
+        </button>
         <button
           type="button"
-          aria-label={t("bulkClear")}
-          className="organizer-rounded-md organizer-p-1 organizer-text-text-secondary hover:organizer-text-text-primary"
-          onClick={onClear}>
-          <X size={14} />
+          className={buttonClass}
+          onClick={handleRemove}
+          title={removable === 0 ? t("bulkRemoveChatsOnly") : undefined}>
+          <FolderMinus size={14} />
+          {t("bulkRemove")}
         </button>
-      </Tooltip>
+      </div>
     </div>
   )
 }

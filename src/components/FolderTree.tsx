@@ -106,12 +106,11 @@ const FolderTree = ({ searchTerm, folders: propFolders, dragWidth = 260 }: Folde
     if (isReorder) return;
 
     const targetName = findFolderName(parentId, folders);
-    const itemCount = dragIds.length;
 
-    if (targetName === "root") {
-      toast.success(`Moved ${itemCount} item${itemCount > 1 ? 's' : ''} to root`);
+    if (parentId === null) {
+      toast.success(t("movedToTopLevel"));
     } else if (targetName) {
-      toast.success(`Moved ${itemCount} item${itemCount > 1 ? 's' : ''} to "${truncateText(targetName)}"`);
+      toast.success(t("movedTo", { name: truncateText(targetName) }));
     }
   };
 
@@ -229,7 +228,6 @@ const FolderTree = ({ searchTerm, folders: propFolders, dragWidth = 260 }: Folde
   return (
     <BulkSelectionContext.Provider value={bulkSelection}>
     <div style={{ position: 'relative' }} className="organizer-h-full" id="gemfolders-folder-tree">
-      {showBulkBar && <BulkActionBar selectedIds={selectedIds} onClear={clearSelection} />}
       <Tree
         ref={treeRef}
         onSelect={handleSelect}
@@ -251,6 +249,9 @@ const FolderTree = ({ searchTerm, folders: propFolders, dragWidth = 260 }: Folde
       >
         {(props) => <Node {...props} dragWidth={dragWidth} />}
       </Tree>
+      {/* Below the rows: above them it would push the list down between two
+          Ctrl+clicks and the second click would hit the wrong row. */}
+      {showBulkBar && <BulkActionBar selectedIds={selectedIds} onClear={clearSelection} />}
     </div>
     </BulkSelectionContext.Provider>
   )
