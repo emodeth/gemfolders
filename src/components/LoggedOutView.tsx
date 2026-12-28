@@ -30,7 +30,7 @@ const LoggedOutView: React.FC = () => {
         toast.error(
           error.message === GOOGLE_WEB_AUTH_NOT_CONFIGURED
             ? t("googleWebAuthUnavailable")
-            : error.message || t("signInFailed")
+            : t("signInFailed")
         )
       } else {
         await refreshSession()

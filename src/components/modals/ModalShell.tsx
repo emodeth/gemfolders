@@ -1,6 +1,7 @@
 import { X } from "lucide-react"
 import React from "react"
 
+import { useI18n } from "~lib/i18n"
 import { cn } from "~lib/utils"
 
 import { Button } from "../ui/Button"
@@ -46,7 +47,9 @@ export const ModalHeader: React.FC<ModalHeaderProps> = ({
   title,
   icon,
   onClose
-}) => (
+}) => {
+  const { t } = useI18n()
+  return (
   <div className="organizer-flex organizer-h-11 organizer-shrink-0 organizer-items-center organizer-justify-between organizer-gap-2 organizer-pl-4 organizer-pr-2">
     <div className="organizer-flex organizer-min-w-0 organizer-items-center organizer-gap-2 organizer-text-sm organizer-font-medium organizer-text-text-primary">
       {icon ? (
@@ -59,12 +62,13 @@ export const ModalHeader: React.FC<ModalHeaderProps> = ({
     <Button
       type="button"
       variant="ghostIcon"
-      aria-label="Close"
+      aria-label={t("close")}
       onClick={onClose}>
       <X size={16} />
     </Button>
   </div>
-)
+  )
+}
 
 export const ModalFooter: React.FC<{
   children: React.ReactNode

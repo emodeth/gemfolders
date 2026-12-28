@@ -9,6 +9,7 @@ import type { Folder } from "~lib/storage";
 import { truncateText } from "~lib/utils";
 import { useI18n } from "~lib/i18n";
 import { BULK_ACTIONS_ENABLED } from "~lib/featureFlags";
+import { getOpenFolders, rememberOpenFolders, type TreeId } from "~lib/panelState";
 import BulkActionBar, { BulkSelectionContext } from "./BulkActionBar";
 
 // Matches the row pitch of Gemini's own sidebar items.
@@ -18,16 +19,20 @@ interface FolderTreeProps {
   searchTerm?: string;
   folders?: Folder[];
   dragWidth?: number;
+  /** Which tree this is, so each one remembers its own open folders. */
+  treeId: TreeId;
 }
 
-const FolderTree = ({ searchTerm, folders: propFolders, dragWidth = 260 }: FolderTreeProps) => {
-  const { folders: contextFolders, initialOpenIds, onCreate, onMove } = useFolder();
+const FolderTree = ({ searchTerm, folders: propFolders, dragWidth = 260, treeId }: FolderTreeProps) => {
+  const { folders: contextFolders, onCreate, onMove } = useFolder();
   const { t } = useI18n();
   const folders = propFolders ?? contextFolders;
-  const [expandedIds, setExpandedIds] = React.useState<Set<string>>(() => new Set(initialOpenIds));
-  const [initialOpenState] = React.useState(() =>
-    Object.fromEntries((initialOpenIds ?? []).map((id) => [id, true]))
-  );
+  const [expandedIds, setExpandedIds] = React.useState<Set<string>>(() => new Set(getOpenFolders(treeId)));
+  const isSearching = !!searchTerm;
+
+  React.useEffect(() => {
+    rememberOpenFolders(treeId, [...expandedIds]);
+  }, [treeId, expandedIds]);
   const treeRef = React.useRef<TreeApi<Folder> | null>(null);
   const [bulkActive, setBulkActive] = React.useState(false);
   const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
@@ -51,6 +56,9 @@ const FolderTree = ({ searchTerm, folders: propFolders, dragWidth = 260 }: Folde
     }),
     [bulkActive]
   );
+
+  // Search uses its own tree (see the key below), so a selection can't carry over.
+  React.useEffect(() => clearSelection(), [isSearching, clearSelection]);
 
   React.useEffect(() => {
     if (!bulkActive) return;
@@ -202,12 +210,14 @@ const FolderTree = ({ searchTerm, folders: propFolders, dragWidth = 260 }: Folde
   }, [filteredFolders, effectiveExpandedIds]);
 
   const handleToggle = (id: string) => {
+    if (isSearching) return;
+    const isOpen = !!treeRef.current?.isOpen(id);
     setExpandedIds(prev => {
       const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
+      if (isOpen) {
         next.add(id);
+      } else {
+        next.delete(id);
       }
       return next;
     });
@@ -229,6 +239,9 @@ const FolderTree = ({ searchTerm, folders: propFolders, dragWidth = 260 }: Folde
     <BulkSelectionContext.Provider value={bulkSelection}>
     <div style={{ position: 'relative' }} className="organizer-h-full" id="gemfolders-folder-tree">
       <Tree
+        // A separate tree while searching: every match shows, even inside folders
+        // the user collapsed, and the open folders come back afterwards.
+        key={isSearching ? "search" : "browse"}
         ref={treeRef}
         onSelect={handleSelect}
         disableMultiSelection={!BULK_ACTIONS_ENABLED}
@@ -239,8 +252,10 @@ const FolderTree = ({ searchTerm, folders: propFolders, dragWidth = 260 }: Folde
         data={filteredFolders}
         onCreate={handleCreate}
         onMove={handleMove}
-        openByDefault={!!searchTerm}
-        initialOpenState={initialOpenState}
+        openByDefault={isSearching}
+        initialOpenState={
+          isSearching ? {} : Object.fromEntries([...expandedIds].map((id) => [id, true]))
+        }
         disableDrag={!!searchTerm}
         disableDrop={({ parentNode }) =>
           !!searchTerm || parentNode?.data.type === 'chat'

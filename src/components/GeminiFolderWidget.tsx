@@ -156,7 +156,7 @@ export const FolderWidgetBody: React.FC = () => {
       </div>
 
       <div className="organizer-px-2 organizer-pl-[14px]">
-        <FolderTree searchTerm={searchTerm} folders={displayedFolders} />
+        <FolderTree searchTerm={searchTerm} folders={displayedFolders} treeId="widget" />
         {!searchTerm && !showAll && folders && folders.length > 3 && (
           <button
             type="button"

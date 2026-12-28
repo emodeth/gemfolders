@@ -1,5 +1,6 @@
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import { useModal } from '../context/ModalContext';
+import { useSettings } from '../context/SettingsContext';
 import CreateFolderModal from '~components/modals/CreateFolderModal';
 import ColorPickerModal from '~components/modals/ColorPickerModal';
 import DeleteFolderModal from '~components/modals/DeleteFolderModal';
@@ -22,11 +23,19 @@ interface ModalManagerProps {
 
 const ModalManager: React.FC<ModalManagerProps> = ({ enablePaywallListener = false }) => {
   const { type, isOpen, onClose, onOpen } = useModal();
+  const { updateSettings } = useSettings();
+
+  // Esc or a click outside. Closing the first-run dialog keeps the defaults;
+  // without saving that, it would come back on every page load.
+  const dismiss = useCallback(() => {
+    if (type === 'onboarding') void updateSettings({ hasSeenOnboarding: true });
+    onClose();
+  }, [type, updateSettings, onClose]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onClose();
+        dismiss();
       }
     };
 
@@ -37,7 +46,7 @@ const ModalManager: React.FC<ModalManagerProps> = ({ enablePaywallListener = fal
     return () => {
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, onClose]);
+  }, [isOpen, dismiss]);
 
   useEffect(() => {
     if (!enablePaywallListener) return;
@@ -93,7 +102,7 @@ const ModalManager: React.FC<ModalManagerProps> = ({ enablePaywallListener = fal
       e.stopPropagation();
       return;
     }
-    onClose();
+    dismiss();
   };
 
   return (

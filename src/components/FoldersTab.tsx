@@ -44,7 +44,7 @@ const FoldersTab: React.FC = () => {
         </Tooltip>
       </div>
 
-      <FolderTree searchTerm={searchTerm} dragWidth={308} />
+      <FolderTree searchTerm={searchTerm} dragWidth={308} treeId="panel" />
     </div>
   );
 };

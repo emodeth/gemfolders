@@ -26,7 +26,7 @@ const DeleteFolderModal: React.FC = () => {
         icon={<Folder size={16} />}
         title={
           <>
-            {t("delete")} {folderName} ({itemCount} {t(itemCount === 1 ? "item" : "items")})
+            {t("deleteNamed", { name: folderName })} ({itemCount} {t(itemCount === 1 ? "item" : "items")})
           </>
         }
         onClose={onClose}
