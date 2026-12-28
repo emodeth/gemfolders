@@ -20,6 +20,8 @@ const SignInPaywallModal: React.FC = () => {
   const { onClose, onOpen, data } = useModal()
   usePaywallTracking("sign_in", data?.reason)
   const isTrialFlow = data?.afterSignIn === "trial_offer"
+  const isCheckoutFlow = data?.afterSignIn === "checkout"
+  const isProFlow = isTrialFlow || isCheckoutFlow
   const { refreshSession } = useAuth()
   const { t } = useI18n()
   const [isLoading, setIsLoading] = useState(false)
@@ -36,6 +38,8 @@ const SignInPaywallModal: React.FC = () => {
         if (isTrialFlow) {
           // Back to the paywall so the user can start the trial they came for.
           onOpen("paywall", { reason: "trial_offer" })
+        } else if (isCheckoutFlow) {
+          onOpen("paywall", { reason: data?.reason, plan: data?.plan })
         } else {
           onClose()
         }
@@ -60,17 +64,17 @@ const SignInPaywallModal: React.FC = () => {
     {
       label: t("bookmarks"),
       current: NOT_LOGGED_IN_LIMITS.maxBookmarks,
-      upgraded: isTrialFlow ? t("unlimited") : FREE_TIER_LIMITS.maxBookmarks
+      upgraded: isProFlow ? t("unlimited") : FREE_TIER_LIMITS.maxBookmarks
     },
     {
       label: t("folders"),
       current: NOT_LOGGED_IN_LIMITS.maxFolders,
-      upgraded: isTrialFlow ? t("unlimited") : FREE_TIER_LIMITS.maxFolders
+      upgraded: isProFlow ? t("unlimited") : FREE_TIER_LIMITS.maxFolders
     },
     {
       label: t("subfolderDepth"),
       current: NOT_LOGGED_IN_LIMITS.maxSubfolderDepth,
-      upgraded: isTrialFlow ? t("unlimited") : FREE_TIER_LIMITS.maxSubfolderDepth
+      upgraded: isProFlow ? t("unlimited") : FREE_TIER_LIMITS.maxSubfolderDepth
     }
   ]
 
@@ -97,11 +101,15 @@ const SignInPaywallModal: React.FC = () => {
 
       <div className="organizer-mb-4 organizer-px-6 organizer-text-center">
         <div className="organizer-mb-1 organizer-text-sm organizer-text-text-secondary">
-          {isTrialFlow ? t("trialSignInFirst") : t("limitReached")}
+          {isProFlow ? t("trialSignInFirst") : t("limitReached")}
         </div>
-        {isTrialFlow ? (
+        {isProFlow ? (
           <h1 className="organizer-text-balance organizer-text-xl organizer-font-bold">
-            {highlightPro(t("trialSignInHeadline", { days: TRIAL_DAYS }))}
+            {highlightPro(
+              isTrialFlow
+                ? t("trialSignInHeadline", { days: TRIAL_DAYS })
+                : t("checkoutSignInHeadline")
+            )}
           </h1>
         ) : (
           <h1 className="organizer-text-balance organizer-text-xl organizer-font-bold">
@@ -143,8 +151,8 @@ const SignInPaywallModal: React.FC = () => {
         <div className="organizer-mb-4 organizer-flex organizer-items-center organizer-gap-2">
           <CheckDot />
           <span className="organizer-text-pretty organizer-text-xs organizer-text-text-secondary">
-            {isTrialFlow ? (
-              t("trialNoCharge")
+            {isProFlow ? (
+              t(isTrialFlow ? "trialNoCharge" : "checkoutSignInNote")
             ) : (
               <>
                 {t("instantUnlockPrefix")}

@@ -47,7 +47,7 @@ const PaywallModal: React.FC = () => {
   } = useSubscription()
   const [isStartingTrial, setIsStartingTrial] = useState(false)
   const [selectedPlanId, setSelectedPlanId] = useState<PlanId>(
-    PAYWALL_PRIMARY_PLAN
+    data?.plan ?? PAYWALL_PRIMARY_PLAN
   )
   usePaywallTracking("paywall", data?.reason)
 
@@ -82,6 +82,15 @@ const PaywallModal: React.FC = () => {
   }
 
   const openCheckout = (plan: SubscriptionPlan) => {
+    // The purchase is linked to the account, so there has to be one.
+    if (!user) {
+      onOpen("signInPaywall", {
+        reason: data?.reason,
+        afterSignIn: "checkout",
+        plan: selectedPlanId
+      })
+      return
+    }
     track("plan_clicked", {
       plan: plan.id === "monthly" ? "monthly" : "lifetime"
     })

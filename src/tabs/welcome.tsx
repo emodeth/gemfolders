@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from "react"
 
 import {
   buyPlanLabel,
-  findPlan,
   PlanOptions,
   ProBenefits,
   type PlanId
@@ -10,14 +9,12 @@ import {
 import { highlightPro } from "~components/modals/paywallUi"
 import { track } from "~lib/analytics"
 import {
-  ACTIVE_DISCOUNT_CODE,
   PAYWALL_PRIMARY_PLAN,
   PRO_UPCOMING_FEATURES
 } from "~lib/featureFlags"
 import { usePageI18n, type TranslationKey } from "~lib/i18n"
 import { TRIAL_DAYS } from "~lib/paywall"
-import { requestTrial } from "~lib/trialIntent"
-import { buildCheckoutUrl } from "~types/subscription"
+import { requestCheckout, requestTrial } from "~lib/trialIntent"
 
 import "../style.css"
 import "./welcome.css"
@@ -113,12 +110,14 @@ const Welcome = () => {
     }
   }
 
-  const buy = () => {
-    track("plan_clicked", { plan: planId })
-    globalThis.open(
-      buildCheckoutUrl(findPlan(planId).checkoutUrl, null, ACTIVE_DISCOUNT_CODE),
-      "_blank"
-    )
+  // Paying without an account would leave the purchase linked to nobody, so
+  // the Gemini tab asks for sign-in first and then opens the checkout.
+  const buy = async () => {
+    try {
+      await requestCheckout(planId)
+    } finally {
+      globalThis.location.href = GEMINI_URL
+    }
   }
 
   return (
@@ -196,7 +195,7 @@ const Welcome = () => {
               <button
                 type="button"
                 data-welcome-buy
-                onClick={buy}
+                onClick={() => void buy()}
                 className={`organizer-min-h-11 organizer-rounded-xl organizer-border organizer-border-border-default organizer-bg-transparent organizer-px-4 organizer-text-sm organizer-font-semibold organizer-transition-colors hover:organizer-bg-bg-surface-hover ${FOCUS}`}>
                 {buyPlanLabel(t, planId)}
               </button>
