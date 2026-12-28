@@ -23,6 +23,7 @@ RECURSOS
 • Pastas e subpastas: agrupe seus chats do Gemini por projeto, cliente, assunto ou o que você quiser.
 • Arrastar e soltar: mova chats e pastas em poucos segundos.
 • Favoritos: marque os chats que você mais usa e abra-os com um clique.
+• Prompts: salve os prompts que você reutiliza e insira-os digitando / na caixa de mensagem.
 • Busca: encontre qualquer chat organizado ou favorito pelo título.
 • Integração nativa: as pastas aparecem dentro da própria barra lateral do Gemini, com o mesmo visual nos modos claro e escuro.
 • Sincronização opcional na nuvem: entre com o Google ou com um link mágico para manter suas pastas e favoritos com backup.
@@ -33,10 +34,10 @@ GEMFOLDERS PRO
 • Sincronização entre todos os seus dispositivos
 • Vitalício: US$ 29,99 em pagamento único, ou mensal: US$ 3,99
 • Teste grátis de 7 dias para usuários conectados
-• Em breve no Pro: biblioteca de prompts, exportação e ações em massa
+• Prompts salvos ilimitados e mover vários chats de uma vez
 
 PRIVACIDADE
-Suas mensagens nunca saem do Gemini. O Gemfolders só armazena suas pastas e favoritos (títulos e links dos chats), e as estatísticas de uso anônimas (apenas contagem de recursos) podem ser desativadas nas Configurações.
+Suas mensagens nunca saem do Gemini. O Gemfolders só armazena suas pastas, seus favoritos (títulos e links dos chats) e seus prompts salvos, e as estatísticas de uso anônimas (apenas contagem de recursos) podem ser desativadas nas Configurações.
 ```
 
 ## Palavras-chave

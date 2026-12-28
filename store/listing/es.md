@@ -23,6 +23,7 @@ FUNCIONES
 • Carpetas y subcarpetas: agrupa tus chats de Gemini por proyecto, cliente, tema o lo que necesites.
 • Arrastrar y soltar: mueve chats y carpetas en segundos.
 • Marcadores: guarda los chats que más usas y ábrelos con un clic.
+• Prompts: guarda los prompts que reutilizas e insértalos escribiendo / en el cuadro de mensaje.
 • Búsqueda: encuentra cualquier chat organizado o marcador por su título.
 • Integración nativa: las carpetas aparecen dentro de la propia barra lateral de Gemini, con su mismo estilo en modo claro y oscuro.
 • Sincronización en la nube opcional: inicia sesión con Google o con un enlace mágico para tener tus carpetas y marcadores siempre respaldados.
@@ -33,10 +34,10 @@ GEMFOLDERS PRO
 • Sincronización entre todos tus dispositivos
 • De por vida: 29,99 $ en un único pago, o mensual: 3,99 $
 • Prueba gratuita de 7 días para usuarios con sesión iniciada
-• Próximamente en Pro: biblioteca de prompts, exportación y acciones en bloque
+• Prompts guardados ilimitados y mover varios chats a la vez
 
 PRIVACIDAD
-Tus mensajes nunca salen de Gemini. Gemfolders solo guarda tus carpetas y marcadores (títulos y enlaces de chats), y sus estadísticas de uso anónimas (solo recuentos de funciones) se pueden desactivar en Ajustes.
+Tus mensajes nunca salen de Gemini. Gemfolders solo guarda tus carpetas, tus marcadores (títulos y enlaces de chats) y tus prompts guardados, y sus estadísticas de uso anónimas (solo recuentos de funciones) se pueden desactivar en Ajustes.
 ```
 
 ## Palabras clave
