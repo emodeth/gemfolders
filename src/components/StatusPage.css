@@ -146,3 +146,58 @@ body {
     animation: none;
   }
 }
+
+.options-form {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.options-input {
+  box-sizing: border-box;
+  width: 280px;
+  max-width: 100%;
+  height: 52px;
+  padding: 0 22px;
+  border: 1px solid #d5dde3;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #0c1218;
+  font: 400 16px/1.2 "Inter", system-ui, sans-serif;
+}
+
+.options-input:focus-visible {
+  outline: 2px solid #0077ff;
+  outline-offset: 1px;
+}
+
+.options-button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+/* Always takes its line, so the button above it stays in place. */
+.options-small {
+  flex-basis: 100%;
+  min-height: 32px;
+}
+
+.options-link {
+  padding: 6px 8px;
+  border: 0;
+  background: none;
+  color: #46525c;
+  cursor: pointer;
+  font: 400 14px/20px "Inter", system-ui, sans-serif;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.options-link:hover {
+  color: #0c1218;
+}
+
+.options-link:focus-visible {
+  outline: 2px solid #0077ff;
+}
