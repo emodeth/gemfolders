@@ -4,7 +4,7 @@ import { GEMINI_URL, OpenGemini, StatusPage } from "~components/StatusPage"
 import { signInWithGoogle } from "~lib/googleAuth"
 import { usePageI18n, type TranslationKey } from "~lib/i18n"
 import { sendMagicLink } from "~lib/magicLink"
-import { saveSignInIntent } from "~lib/signInIntent"
+import { clearSignInIntent, saveSignInIntent } from "~lib/signInIntent"
 import { SESSION_KEY } from "~lib/supabase"
 import { GOOGLE_WEB_AUTH_NOT_CONFIGURED } from "~lib/webAuthFlow"
 
@@ -81,11 +81,11 @@ const LoginRequired = () => {
     if (!failure) {
       show("signed-in")
       setTimeout(() => globalThis.location.assign(GEMINI_URL), 1000)
-    } else if (failure.message === GOOGLE_WEB_AUTH_NOT_CONFIGURED) {
-      show("email")
-    } else {
-      setError("signInFailed")
+      return
     }
+    await clearSignInIntent()
+    if (failure.message === GOOGLE_WEB_AUTH_NOT_CONFIGURED) show("email")
+    else setError("signInFailed")
   }
 
   const withEmail = async (event?: FormEvent) => {
