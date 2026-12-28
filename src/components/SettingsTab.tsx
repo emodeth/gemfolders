@@ -7,6 +7,8 @@ import { Switch } from "./ui/Switch";
 import SettingsSectionHeader from "./SettingsSectionHeader";
 import Tooltip from "./Tooltip";
 import ExportData from "./ExportData";
+import ExportChatButton from "./ExportChatButton";
+import { EXPORT_V2_ENABLED } from "~lib/featureFlags";
 import { useI18n } from "~lib/i18n";
 import LanguageSelect from "./ui/LanguageSelect";
 
@@ -51,6 +53,13 @@ const SettingsTab: React.FC = () => {
             checked: settings.hideBookmarksFromSidebar,
             onChange: (checked: boolean) =>
               updateSettings({ hideBookmarksFromSidebar: checked })
+          },
+          {
+            label: t("shareUsageData"),
+            help: t("shareUsageDataHelp"),
+            checked: settings.shareUsageData,
+            onChange: (checked: boolean) =>
+              updateSettings({ shareUsageData: checked })
           }
         ].map((option, index) => (
           <div
@@ -61,8 +70,15 @@ const SettingsTab: React.FC = () => {
               checked={option.checked}
               onCheckedChange={option.onChange}
             />
-            <span className="organizer-text-sm organizer-font-medium organizer-text-text-primary">
-              {option.label}
+            <span className="organizer-flex organizer-min-w-0 organizer-flex-1 organizer-flex-col">
+              <span className="organizer-text-sm organizer-font-medium organizer-text-text-primary">
+                {option.label}
+              </span>
+              {"help" in option && option.help && (
+                <span className="organizer-text-xs organizer-text-text-secondary">
+                  {option.help}
+                </span>
+              )}
             </span>
           </div>
         ))}
@@ -108,10 +124,12 @@ const SettingsTab: React.FC = () => {
                 <Tooltip key={option.value} text={option.label} position="top">
                   <button
                     onClick={() => setTheme(option.value)}
+                    aria-label={option.label}
+                    aria-pressed={isSelected}
                     className={cn(
                       "organizer-p-1.5 organizer-rounded-md organizer-transition-all",
                       isSelected
-                        ? "organizer-bg-bg-surface organizer-text-text-primary organizer-shadow-sm"
+                        ? "organizer-bg-primary organizer-text-white"
                         : "organizer-text-text-muted hover:organizer-text-text-primary"
                     )}
                   >
@@ -144,6 +162,7 @@ const SettingsTab: React.FC = () => {
 
       <div className="organizer-flex organizer-flex-col organizer-gap-4">
         <ExportData />
+        {EXPORT_V2_ENABLED && <ExportChatButton />}
       </div>
     </div>
   );

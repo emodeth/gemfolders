@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef, useState } from "react"
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react"
 import toast from "react-hot-toast"
 
 import { truncateText } from "~lib/utils"
@@ -17,15 +17,14 @@ const AddSubfolderModal: React.FC = () => {
   const {
     canCreateFolder,
     canCreateSubfolder,
-    showPaywall,
-    showSignInPaywall,
-    isLoggedIn
+    showPaywall
   } = useTierLimits()
   const [folderName, setFolderName] = useState("")
   const { t } = useI18n()
   const [position, setPosition] = useState({ top: 0, left: 0 })
   const [isPositioned, setIsPositioned] = useState(false)
   const modalRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
 
   const { buttonRect, parentId } = data || {}
 
@@ -55,25 +54,22 @@ const AddSubfolderModal: React.FC = () => {
     }
   }, [buttonRect])
 
+  // Not autoFocus: the popover mounts hidden, and hidden inputs can't take focus.
+  useEffect(() => {
+    if (isPositioned) inputRef.current?.focus()
+  }, [isPositioned])
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!folderName.trim()) return
 
     if (!canCreateFolder()) {
-      if (!isLoggedIn) {
-        showSignInPaywall("folder limit")
-      } else {
-        showPaywall("folder limit")
-      }
+      showPaywall("folder limit")
       return
     }
 
     if (parentId && !canCreateSubfolder(parentId)) {
-      if (!isLoggedIn) {
-        showSignInPaywall("subfolder limit")
-      } else {
-        showPaywall("subfolder limit")
-      }
+      showPaywall("subfolder limit")
       return
     }
 
@@ -106,6 +102,7 @@ const AddSubfolderModal: React.FC = () => {
       onMouseDown={(e) => e.stopPropagation()}>
       <form onSubmit={handleSubmit}>
         <Input
+          ref={inputRef}
           type="text"
           placeholder={t("newFolder")}
           value={folderName}
@@ -113,7 +110,6 @@ const AddSubfolderModal: React.FC = () => {
           variant="ghost"
           size="sm"
           className="organizer-mb-2"
-          autoFocus
         />
         <Button
           type="submit"

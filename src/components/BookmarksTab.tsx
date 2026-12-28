@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useSearchTracking } from "~lib/useSearchTracking";
 import { Input } from "./ui/Input";
 import { useBookmark } from "../context/BookmarkContext";
 import BookmarkItem from "./BookmarkItem";
@@ -16,6 +17,7 @@ const BookmarksTab: React.FC = () => {
 
   const hasBookmarks = bookmarks.length > 0;
   const hasSearchResults = filteredBookmarks.length > 0;
+  useSearchTracking(searchTerm, filteredBookmarks.length);
 
   const handleRemoveBookmark = async (e: React.MouseEvent, chatId: string) => {
     e.preventDefault();
@@ -37,7 +39,7 @@ const BookmarksTab: React.FC = () => {
     }
 
     return hasSearchResults ? (
-      <div className="organizer-flex organizer-flex-col organizer-gap-1 organizer-overflow-y-auto organizer-flex-1">
+      <div className="organizer-flex organizer-flex-col organizer-gap-1 organizer-overflow-y-auto organizer-overflow-x-hidden organizer-flex-1">
         {filteredBookmarks.map((bookmark) => (
           <BookmarkItem
             key={bookmark.id}

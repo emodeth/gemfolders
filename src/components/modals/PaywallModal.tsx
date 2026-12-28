@@ -1,119 +1,207 @@
-import React from 'react';
-import { X, Check } from 'lucide-react';
-import { useModal } from '../../context/ModalContext';
-import { useAuth } from '../../context/AuthContext';
-import { POLAR_CHECKOUT_LINKS } from '../../types/subscription';
+import { X } from "lucide-react"
+import React, { useMemo, useState } from "react"
+import toast from "react-hot-toast"
+
+import { useAuth } from "../../context/AuthContext"
+import { useFolder } from "../../context/FolderContext"
+import { useModal } from "../../context/ModalContext"
+import { useSubscription } from "../../context/SubscriptionContext"
+import { useTierLimits } from "../../context/TierLimitsContext"
+import { track } from "../../lib/analytics"
+import { toPaywallReason } from "../../lib/analyticsSchema"
+import { countChatsInFolders } from "../../lib/analyticsUsage"
+import {
+  ACTIVE_DISCOUNT_CODE,
+  PAYWALL_PRIMARY_PLAN,
+  PRO_UPCOMING_FEATURES
+} from "../../lib/featureFlags"
+import { useI18n, type TranslationKey } from "../../lib/i18n"
+import { selectPaywallHeadline, TRIAL_DAYS } from "../../lib/paywall"
+import { usePaywallTracking } from "../../lib/usePaywallTracking"
+import { highlightPro } from "./paywallUi"
+import {
+  buyPlanLabel,
+  findPlan,
+  PlanOptions,
+  ProBenefits,
+  type PlanId
+} from "./PlanOptions"
+import {
+  buildCheckoutUrl,
+  type SubscriptionPlan
+} from "../../types/subscription"
+
+const LIMIT_REASONS = new Set(["folder_limit", "subfolder_limit", "bookmark_limit"])
 
 const PaywallModal: React.FC = () => {
-  const { onClose } = useModal();
-  const { user } = useAuth();
+  const { onClose, onOpen, data } = useModal()
+  const { user } = useAuth()
+  const { t } = useI18n()
+  const { folders } = useFolder()
+  const { totalFolderCount, bookmarkCount } = useTierLimits()
+  const {
+    isPro,
+    trialAvailable,
+    startTrial
+  } = useSubscription()
+  const [isStartingTrial, setIsStartingTrial] = useState(false)
+  const [selectedPlanId, setSelectedPlanId] = useState<PlanId>(
+    PAYWALL_PRIMARY_PLAN
+  )
+  usePaywallTracking(data?.reason)
 
-  const openCheckout = (url: string) => {
-    const checkoutUrl = new URL(url);
-    if (user?.email) {
-      checkoutUrl.searchParams.set('customer_email', user.email);
-      checkoutUrl.searchParams.set('metadata[user_email]', user.email);
+  const reason = toPaywallReason(data?.reason)
+  const headline = selectPaywallHeadline(data?.reason, {
+    totalFolderCount,
+    bookmarkCount
+  })
+  const chatCount = useMemo(() => countChatsInFolders(folders), [folders])
+
+  const selectedPlan = findPlan(selectedPlanId)
+
+  const showTrialCta = !isPro && trialAvailable
+
+  const plural = (n: number, one: TranslationKey, other: TranslationKey) =>
+    t(n === 1 ? one : other, { count: n })
+
+  let progressLine: string | null = null
+  if (reason === "bookmark_limit" && bookmarkCount > 0) {
+    progressLine = t("paywallProgressBookmarks", {
+      bookmarks: plural(bookmarkCount, "countBookmarkOne", "countBookmarkOther")
+    })
+  } else if (totalFolderCount > 0) {
+    progressLine = t("paywallProgress", {
+      folders: plural(totalFolderCount, "countFolderOne", "countFolderOther"),
+      chats: plural(chatCount, "countChatOne", "countChatOther")
+    })
+  }
+
+  const openCheckout = (plan: SubscriptionPlan) => {
+    track("plan_clicked", {
+      plan: plan.id === "monthly" ? "monthly" : "lifetime"
+    })
+    window.open(
+      buildCheckoutUrl(plan.checkoutUrl, user, ACTIVE_DISCOUNT_CODE),
+      "_blank"
+    )
+    onClose()
+  }
+
+  const handleStartTrial = async () => {
+    setIsStartingTrial(true)
+    try {
+      const { granted } = await startTrial()
+      if (granted) {
+        onOpen("funnel", { step: "done", intent: "trial" })
+      } else {
+        toast(t("trialAlreadyUsed"))
+      }
+    } catch {
+      toast.error(t("trialStartFailed"))
+    } finally {
+      setIsStartingTrial(false)
     }
-    window.open(checkoutUrl.toString(), '_blank');
-    onClose();
-  };
+  }
+
+  const buyLabel = buyPlanLabel(t, selectedPlanId)
+  const continueLabel =
+    selectedPlanId === "lifetime"
+      ? t("continueWithLifetime")
+      : t("continueWithMonthly")
 
   return (
-    <div className="organizer-w-[500px] organizer-text-text-primary organizer-relative organizer-bg-bg-popover organizer-rounded-xl organizer-border organizer-border-border-subtle organizer-shadow-popover">
-      <div className="organizer-flex organizer-justify-between organizer-items-center organizer-p-4 organizer-pb-2">
-        <h2 className="organizer-text-lg organizer-font-bold">Purchase Gemfolders</h2>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="gemfolders-paywall-title"
+      className="organizer-relative organizer-max-h-[calc(100vh-32px)] organizer-w-[440px] organizer-max-w-[calc(100vw-32px)] organizer-overflow-y-auto organizer-rounded-2xl organizer-border organizer-border-border-default organizer-bg-bg-background organizer-text-text-primary organizer-shadow-2xl">
+      <div className="organizer-flex organizer-items-center organizer-justify-between organizer-pb-1 organizer-pl-6 organizer-pr-4 organizer-pt-4">
+        <div className="organizer-flex organizer-items-center organizer-gap-2">
+          <span className="organizer-text-[15px] organizer-font-semibold">
+            {t("paywallTitle")}
+          </span>
+          {ACTIVE_DISCOUNT_CODE && (
+            <span className="organizer-rounded-full organizer-bg-[var(--color-primary)] organizer-px-2 organizer-py-[3px] organizer-text-[11px] organizer-font-semibold organizer-leading-none organizer-text-white">
+              {t("launchOffer")}
+            </span>
+          )}
+        </div>
         <button
+          type="button"
           onClick={onClose}
-          className="organizer-p-1 hover:organizer-bg-bg-surface-hover organizer-rounded-full organizer-transition-colors"
-        >
-          <X size={20} className="organizer-text-text-secondary" />
+          aria-label={t("close")}
+          className="organizer-flex organizer-h-10 organizer-w-10 organizer-items-center organizer-justify-center organizer-rounded-full organizer-text-text-secondary organizer-transition-colors hover:organizer-bg-bg-surface-hover hover:organizer-text-text-primary">
+          <X size={18} />
         </button>
       </div>
 
-      <div className="organizer-text-center organizer-mb-6">
-        <div className="organizer-text-sm organizer-text-text-secondary organizer-mb-1">Unlock full potential</div>
-        <h1 className="organizer-text-2xl organizer-font-bold">
-          Become a <span className="organizer-text-transparent organizer-bg-clip-text organizer-bg-gradient-to-r organizer-from-[var(--color-primary)] organizer-to-blue-400">Superuser</span>
+      <div className="organizer-flex organizer-flex-col organizer-gap-1.5 organizer-px-6 organizer-text-center">
+        {LIMIT_REASONS.has(reason) && (
+          <p className="organizer-text-[13px] organizer-text-text-secondary">
+            {t("freeLimitReached")}
+          </p>
+        )}
+        <h1
+          id="gemfolders-paywall-title"
+          className="organizer-text-balance organizer-text-xl organizer-font-bold organizer-tracking-tight">
+          {highlightPro(t(headline.key, headline.vars))}
         </h1>
+        {progressLine && (
+          <p className="organizer-text-[13px] organizer-text-text-secondary">
+            {progressLine}
+          </p>
+        )}
       </div>
 
-      <div className="organizer-px-6 organizer-space-y-3">
-        <div
-          onClick={() => openCheckout(POLAR_CHECKOUT_LINKS.lifetime)}
-          className="organizer-bg-bg-surface hover:organizer-bg-bg-surface-hover organizer-border organizer-border-border-default organizer-rounded-xl organizer-p-4 organizer-flex organizer-flex-col organizer-items-center organizer-justify-center organizer-cursor-pointer organizer-transition-colors"
-        >
-          <div className="organizer-text-xs organizer-font-bold organizer-text-text-secondary organizer-uppercase organizer-tracking-wider organizer-mb-1">Lifetime</div>
-          <div className="organizer-text-2xl organizer-font-bold">$49.99</div>
-        </div>
-
-        <div
-          onClick={() => openCheckout(POLAR_CHECKOUT_LINKS.yearly)}
-          className="organizer-relative organizer-group organizer-cursor-pointer"
-        >
-          <div className="organizer-absolute -organizer-inset-0.5 organizer-bg-gradient-to-r organizer-from-[var(--color-primary)] organizer-to-cyan-500 organizer-rounded-xl organizer-opacity-75 group-hover:organizer-opacity-100 organizer-blur-[2px] organizer-transition-all"></div>
-          <div className="organizer-relative organizer-bg-bg-surface group-hover:organizer-bg-bg-surface-hover organizer-rounded-xl organizer-p-4 organizer-flex organizer-flex-col organizer-items-center organizer-justify-center organizer-border organizer-border-[var(--color-primary)]/30 organizer-transition-colors">
-            <div className="organizer-absolute organizer-top-0 organizer-right-0 organizer-transform organizer-translate-x-2 -organizer-translate-y-2">
-              <span className="organizer-bg-primary organizer-text-white organizer-text-[10px] organizer-font-bold organizer-px-2 organizer-py-0.5 organizer-rounded-full organizer-uppercase organizer-tracking-wide">
-                Most Popular
-              </span>
-            </div>
-            <div className="organizer-text-xs organizer-font-bold organizer-text-text-secondary organizer-uppercase organizer-tracking-wider organizer-mb-1">Yearly</div>
-            <div className="organizer-flex organizer-items-baseline organizer-gap-1">
-              <span className="organizer-text-2xl organizer-font-bold">$29.99</span>
-              <span className="organizer-text-sm organizer-text-text-secondary">/year</span>
-            </div>
-          </div>
-        </div>
-
-        <div
-          onClick={() => openCheckout(POLAR_CHECKOUT_LINKS.monthly)}
-          className="organizer-bg-bg-surface hover:organizer-bg-bg-surface-hover organizer-border organizer-border-border-default organizer-rounded-xl organizer-p-4 organizer-flex organizer-flex-col organizer-items-center organizer-justify-center organizer-cursor-pointer organizer-transition-colors"
-        >
-          <div className="organizer-text-xs organizer-font-bold organizer-text-text-secondary organizer-uppercase organizer-tracking-wider organizer-mb-1">Monthly</div>
-          <div className="organizer-flex organizer-items-baseline organizer-gap-1">
-            <span className="organizer-text-2xl organizer-font-bold">$4.99</span>
-            <span className="organizer-text-sm organizer-text-text-secondary">/month</span>
-          </div>
-        </div>
-
-        <p className="organizer-text-xs organizer-text-text-tertiary organizer-text-center organizer-mt-3">
-          Prices exclude taxes. Final amount may vary.
-        </p>
+      <div className="organizer-px-6 organizer-pt-5">
+        <PlanOptions
+          t={t}
+          value={selectedPlanId}
+          onChange={setSelectedPlanId}
+        />
       </div>
 
-      <div className="organizer-p-6 organizer-pb-8">
-        <div className="organizer-flex organizer-items-start organizer-gap-2 organizer-mb-4">
-          <div className="organizer-mt-1">
-            <div className="organizer-bg-[var(--color-primary)]/20 organizer-p-1 organizer-rounded-full">
-              <Check size={14} className="organizer-text-[var(--color-primary)]" />
-            </div>
-          </div>
-          <div>
-            <div className="organizer-font-bold organizer-text-[var(--color-primary)] organizer-text-sm organizer-mb-1">Get full access to all features:</div>
-            <div className="organizer-text-xs organizer-text-text-secondary organizer-leading-relaxed">
-              Unlimited Folders for Chats • Bookmarks • Plus more...
-            </div>
-
-          </div>
-        </div>
-
-        <div className="organizer-flex organizer-items-start organizer-gap-2">
-          <div className="organizer-mt-1">
-            <div className="organizer-bg-[var(--color-primary)]/20 organizer-p-1 organizer-rounded-full">
-              <Check size={14} className="organizer-text-[var(--color-primary)]" />
-            </div>
-          </div>
-          <div>
-            <div className="organizer-font-bold organizer-text-[var(--color-primary)] organizer-text-sm organizer-mb-1">Support an Indie Developer</div>
-            <div className="organizer-text-xs organizer-text-text-secondary organizer-leading-relaxed">
-              Your support helps me dedicate more time to <span className="organizer-font-bold organizer-text-text-primary">building new features, fixing bugs, and making the extension better for everyone.</span>
-            </div>
-
-          </div>
-        </div>
+      <div className="organizer-flex organizer-flex-col organizer-gap-2.5 organizer-px-6 organizer-pt-4">
+        {showTrialCta ? (
+          <>
+            <button
+              type="button"
+              onClick={handleStartTrial}
+              disabled={isStartingTrial}
+              className="organizer-min-h-[46px] organizer-rounded-xl organizer-bg-primary organizer-px-4 organizer-text-[15px] organizer-font-semibold organizer-text-white organizer-transition-colors hover:organizer-bg-primary-hover disabled:organizer-cursor-not-allowed disabled:organizer-opacity-60">
+              {isStartingTrial
+                ? t("startingTrial")
+                : t("startFreeTrial", { days: TRIAL_DAYS })}
+            </button>
+            <button
+              type="button"
+              onClick={() => openCheckout(selectedPlan)}
+              className="organizer-min-h-11 organizer-rounded-xl organizer-border organizer-border-border-default organizer-bg-transparent organizer-px-4 organizer-text-sm organizer-font-semibold organizer-text-text-primary organizer-transition-colors hover:organizer-bg-bg-surface-hover">
+              {buyLabel}
+            </button>
+            <p className="organizer-text-center organizer-text-xs organizer-text-text-secondary">
+              {t("trialNoCharge")}
+            </p>
+          </>
+        ) : (
+          <button
+            type="button"
+            onClick={() => openCheckout(selectedPlan)}
+            className="organizer-min-h-[46px] organizer-rounded-xl organizer-bg-primary organizer-px-4 organizer-text-[15px] organizer-font-semibold organizer-text-white organizer-transition-colors hover:organizer-bg-primary-hover">
+            {continueLabel}
+          </button>
+        )}
       </div>
+
+      <div className="organizer-px-6 organizer-pt-5">
+        <ProBenefits t={t} features={PRO_UPCOMING_FEATURES} />
+      </div>
+
+      <p className="organizer-px-6 organizer-pb-5 organizer-pt-4 organizer-text-center organizer-text-[11px] organizer-text-text-secondary">
+        {t("pricesExcludeTax")}
+      </p>
     </div>
-  );
-};
+  )
+}
 
-export default PaywallModal;
+export default PaywallModal

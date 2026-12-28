@@ -2,43 +2,40 @@ import React, { createContext, useCallback, useContext, useMemo } from "react"
 
 import { PAYWALL_ENABLED } from "~lib/featureFlags"
 import type { Folder } from "~lib/storage"
+import { FREE_TIER_LIMITS, NOT_LOGGED_IN_LIMITS } from "~lib/tierLimits"
 
+import { OPEN_FUNNEL_EVENT, type FunnelData } from "../lib/funnel"
 import { useAuth } from "./AuthContext"
 import { useBookmark } from "./BookmarkContext"
 import { useFolder } from "./FolderContext"
 import { useModal } from "./ModalContext"
+import { usePromptsOptional } from "./PromptContext"
 import { useSubscription } from "./SubscriptionContext"
 
-export const NOT_LOGGED_IN_LIMITS = {
-  maxBookmarks: 5,
-  maxFolders: 5,
-  maxSubfolderDepth: 1
-} as const
-
-export const FREE_TIER_LIMITS = {
-  maxBookmarks: 10,
-  maxFolders: 10,
-  maxSubfolderDepth: 2
-} as const
+export { FREE_TIER_LIMITS, NOT_LOGGED_IN_LIMITS }
 
 interface TierLimitsContextType {
   // Counts
   totalFolderCount: number
   bookmarkCount: number
+  promptCount: number
   // State
   isLoggedIn: boolean
+  /** Pro or trial (or paywall disabled): no limits apply. */
+  hasUnlimitedAccess: boolean
+  maxPrompts: number
   // Permission checks
   canCreateFolder: () => boolean
   canCreateSubfolder: (parentId: string) => boolean
   canBookmark: () => boolean
+  canCreatePrompt: () => boolean
   // Paywall triggers
   showPaywall: (reason?: string) => void
-  showSignInPaywall: (reason?: string) => void
   // Helper
   getFolderDepth: (folderId: string) => number
 }
 
-const TierLimitsContext = createContext<TierLimitsContextType | undefined>(undefined)
+export const TierLimitsContext = createContext<TierLimitsContextType | undefined>(undefined)
 
 const countAllFolders = (folders: Folder[]): number => {
   let count = 0
@@ -80,7 +77,8 @@ export const TierLimitsProvider: React.FC<{ children: React.ReactNode }> = ({
   const { isPro } = useSubscription()
   const { folders } = useFolder()
   const { bookmarks } = useBookmark()
-  const { onOpen } = useModal()
+  const { onOpen, onClose } = useModal()
+  const promptCount = usePromptsOptional()?.prompts.length ?? 0
 
   const isLoggedIn = !!session?.user
   const hasUnlimitedAccess = isPro || !PAYWALL_ENABLED
@@ -104,16 +102,15 @@ export const TierLimitsProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const showPaywall = useCallback(
     (reason?: string) => {
-      onOpen("paywall", { reason })
+      if (isLoggedIn) {
+        onOpen("paywall", { reason })
+        return
+      }
+      onClose()
+      const detail: FunnelData = { step: "limit", reason }
+      globalThis.dispatchEvent(new CustomEvent(OPEN_FUNNEL_EVENT, { detail }))
     },
-    [onOpen]
-  )
-
-  const showSignInPaywall = useCallback(
-    (reason?: string) => {
-      onOpen("signInPaywall", { reason })
-    },
-    [onOpen]
+    [isLoggedIn, onOpen, onClose]
   )
 
   const canCreateFolder = useCallback((): boolean => {
@@ -135,27 +132,38 @@ export const TierLimitsProvider: React.FC<{ children: React.ReactNode }> = ({
     return bookmarkCount < currentLimits.maxBookmarks
   }, [hasUnlimitedAccess, bookmarkCount, currentLimits])
 
+  const canCreatePrompt = useCallback((): boolean => {
+    if (hasUnlimitedAccess) return true
+    return promptCount < currentLimits.maxPrompts
+  }, [hasUnlimitedAccess, promptCount, currentLimits])
+
   const value = useMemo(
     () => ({
       totalFolderCount,
       bookmarkCount,
+      promptCount,
       isLoggedIn,
+      hasUnlimitedAccess,
+      maxPrompts: currentLimits.maxPrompts,
       canCreateFolder,
       canCreateSubfolder,
       canBookmark,
+      canCreatePrompt,
       showPaywall,
-      showSignInPaywall,
       getFolderDepth
     }),
     [
       totalFolderCount,
       bookmarkCount,
+      promptCount,
       isLoggedIn,
+      hasUnlimitedAccess,
+      currentLimits,
       canCreateFolder,
       canCreateSubfolder,
       canBookmark,
+      canCreatePrompt,
       showPaywall,
-      showSignInPaywall,
       getFolderDepth
     ]
   )

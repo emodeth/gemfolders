@@ -56,7 +56,7 @@ const AddChatModal: React.FC = () => {
       } catch (error) {
         console.error("Failed to load chats:", error);
         if (!cancelled) {
-          toast.error("Failed to load chats");
+          toast.error(t("chatsLoadFailed"));
         }
       } finally {
         if (!cancelled) {
@@ -79,10 +79,10 @@ const AddChatModal: React.FC = () => {
         setLoadState((prev) => ({ ...prev, progress: loaded }));
       });
       setChats(allChats);
-      toast.success(`Loaded ${allChats.length} chats`);
+      toast.success(t("chatsLoaded", { count: allChats.length }));
     } catch (error) {
       console.error("Failed to load more chats:", error);
-      toast.error("Failed to load chats");
+      toast.error(t("chatsLoadFailed"));
     } finally {
       setLoadState((prev) => ({ ...prev, isLoadingMore: false }));
     }
@@ -109,17 +109,8 @@ const AddChatModal: React.FC = () => {
       .filter((chat): chat is ChatToAdd => chat !== null);
 
     await onAddChatsToFolder(folderId, chatsToAdd);
-    toast.success(`${chatsToAdd.length} chat${chatsToAdd.length === 1 ? '' : 's'} added to folder`);
+    toast.success(t("chatsAddedToFolder", { count: chatsToAdd.length }));
     onClose();
-  };
-
-  const formatDate = (isoString?: string): string => {
-    if (!isoString) return '';
-    try {
-      return new Date(isoString).toLocaleString();
-    } catch {
-      return isoString;
-    }
   };
 
   const filteredChats = chats
@@ -135,12 +126,12 @@ const AddChatModal: React.FC = () => {
 
   const getEmptyStateMessage = () => {
     if (isInitialLoading) {
-      return "Loading chats from sidebar...";
+      return t("loadingChats");
     }
     if (chats.length === 0) {
-      return "No chats found. Open the sidebar to load your chat history.";
+      return t("noChatsFound");
     }
-    return "No chats match your search.";
+    return t("noChatsMatch");
   };
 
   const renderChatList = () => {
@@ -149,7 +140,7 @@ const AddChatModal: React.FC = () => {
         <div className="organizer-text-center organizer-py-8 organizer-flex organizer-flex-col organizer-items-center organizer-gap-2">
           <Loader2 size={20} className="organizer-animate-spin organizer-text-primary" />
           <p className="organizer-text-text-muted organizer-text-sm">
-            Loading chats from sidebar...
+            {t("loadingChats")}
           </p>
         </div>
       );
@@ -173,8 +164,6 @@ const AddChatModal: React.FC = () => {
             chat={{
               id: chat.id,
               title: chat.title.length > 120 ? chat.title.slice(0, 120) + "..." : chat.title,
-
-              date: formatDate(chat.lastUpdated),
             }}
             isSelected={selectedChats.includes(chat.id)}
             onToggle={toggleChat}
@@ -191,11 +180,7 @@ const AddChatModal: React.FC = () => {
     >
       <ModalHeader
         title={
-          <>
-            Add chats to{" "}
-            <span className="organizer-text-primary">{folderName}</span>
-            {" "}folder
-          </>
+          t("addChatsTo", { name: folderName })
         }
         onClose={onClose}
       />
@@ -215,10 +200,10 @@ const AddChatModal: React.FC = () => {
         <div className="organizer-text-center organizer-mb-2">
           <p className="organizer-text-text-secondary organizer-text-xs">
             {loadState.isLoadingMore
-              ? `Loading chats... (${loadState.progress} found)`
+              ? t("loadingChatsCount", { count: loadState.progress })
               : isInitialLoading
-                ? "Loading visible chats from sidebar..."
-                : "Chat history is scraped from the sidebar. Some chats may not be shown."}
+                ? t("loadingChats")
+                : t("chatListNote")}
           </p>
           <button
             className="organizer-text-primary organizer-text-xs organizer-h-7 organizer-px-2 hover:organizer-bg-bg-hover organizer-rounded-lg organizer-text-decoration-none organizer-mt-1 organizer-inline-flex organizer-items-center organizer-gap-1.5 disabled:organizer-opacity-50 disabled:organizer-cursor-not-allowed"
@@ -226,7 +211,7 @@ const AddChatModal: React.FC = () => {
             disabled={loadState.isLoadingMore || isInitialLoading}
           >
             {loadState.isLoadingMore && <Loader2 size={12} className="organizer-animate-spin" />}
-            {loadState.isLoadingMore ? "Loading..." : "Import all chats"}
+            {loadState.isLoadingMore ? t("loading") : t("loadAllChats")}
           </button>
         </div>
 
@@ -248,7 +233,7 @@ const AddChatModal: React.FC = () => {
       <ModalFooter className="organizer-justify-between organizer-border-t organizer-border-border-subtle organizer-pt-3">
         <div className="organizer-text-xs organizer-text-text-muted">
           {selectedChats.length > 0 && (
-            <span>{selectedChats.length} chat{selectedChats.length === 1 ? '' : 's'} selected</span>
+            <span>{t("bulkSelected", { count: selectedChats.length })}</span>
           )}
         </div>
         <div className="organizer-flex organizer-gap-2">

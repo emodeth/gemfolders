@@ -2,7 +2,7 @@ import { useState } from "react"
 import toast from "react-hot-toast"
 import { Send } from "lucide-react"
 
-import { supabase } from "~lib/supabase"
+import { sendMagicLink } from "~lib/magicLink"
 import { Input } from "~components/ui/Input"
 import { useI18n } from "~lib/i18n"
 
@@ -15,10 +15,7 @@ function MagicLinkLogin() {
     e.preventDefault()
     setLoading(true)
     try {
-      const { error } = await supabase.auth.signInWithOtp({
-        email,
-      })
-      if (error) throw error
+      await sendMagicLink(email)
       toast.success(t("magicSent"))
     } catch (error) {
       toast.error(error.error_description || error.message)

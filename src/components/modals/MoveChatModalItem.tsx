@@ -1,5 +1,6 @@
 import React from "react";
 import { isLightColor } from "~constants/colors";
+import { useI18n } from "~lib/i18n";
 import type { Folder as FolderType } from "~lib/storage";
 
 export interface MoveChatModalItemProps {
@@ -11,6 +12,7 @@ const MoveChatModalItem: React.FC<MoveChatModalItemProps> = ({
   folder,
   onSelect,
 }) => {
+  const { t } = useI18n();
   const bgColor = folder.color || "#4e8ff8";
   const itemCount = folder.children?.length || 0;
   const textColor = isLightColor(bgColor) ? "#1f1f1f" : "#fff";
@@ -31,7 +33,7 @@ const MoveChatModalItem: React.FC<MoveChatModalItemProps> = ({
         className="organizer-text-xs organizer-shrink-0 organizer-ml-2 organizer-font-semibold organizer-text-text-folder group-hover:organizer-text-text-folder-hover organizer-transition-colors"
         style={{ color: textColor }}
       >
-        {itemCount} {itemCount === 1 ? "item" : "items"}
+        {itemCount} {t(itemCount === 1 ? "item" : "items")}
       </span>
     </div>
   );

@@ -5,14 +5,21 @@ import {
   findConversationActionsContainer,
   findConversationTitleElement,
   findNativeMenuPanel,
-  queryConversationElements
+  NATIVE_MENU_POLL_MS,
+  NATIVE_MENU_TIMEOUT_MS,
+  probeConversationListAnchor,
+  probeConversationMenuPanel,
+  probeSidebarActionsAnchor,
+  queryConversationElements,
+  watchDomAnchor
 } from "./geminiDom"
 import {
-  ADD_TO_FOLDER_MENU_LABEL,
   getBookmarkMenuIconSvg,
   getBookmarkMenuLabel,
-  getFolderMenuIconSvg
+  getFolderMenuIconSvg,
+  getFolderMenuLabel
 } from "./lucideMenuIcons"
+import { translate } from "./i18n"
 import { DEFAULT_SETTINGS, getSettings, type Settings } from "./settings"
 import {
   addBookmark,
@@ -25,6 +32,7 @@ import {
   type Folder
 } from "./storage"
 import { supabase } from "./supabase"
+import { hasActiveAccess } from "../types/subscription"
 
 const ACTIONS_WRAPPER_CLASS = "gemfolders-sidebar-actions"
 const BOOKMARK_BUTTON_CLASS = "gemfolders-organizer-bookmark-btn"
@@ -91,10 +99,8 @@ const checkUserProStatus = async (): Promise<boolean> => {
       .eq("user_id", session.user.id)
       .single()
 
-    const isPro =
-      userAccess?.access_status === "lifetime" ||
-      (userAccess?.current_period_end &&
-        new Date(userAccess.current_period_end) > new Date())
+    // Lifetime, or any unexpired period (paid subscription or 7-day trial).
+    const isPro = hasActiveAccess(userAccess)
 
     userAccessCache = { isPro: Boolean(isPro), checkedAt: Date.now() }
     return Boolean(isPro)
@@ -114,7 +120,7 @@ const canAddBookmark = (): { allowed: boolean; reason?: string } => {
     : NOT_LOGGED_IN_MAX_BOOKMARKS
 
   if (bookmarksCache.length >= maxBookmarks) {
-    return { allowed: false, reason: isLoggedIn ? "bookmark limit" : "sign-in" }
+    return { allowed: false, reason: "bookmark limit" }
   }
 
   return { allowed: true }
@@ -297,7 +303,7 @@ const injectStyles = () => {
 
 const refreshBookmarkButton = (button: HTMLButtonElement, chatId: string) => {
   const bookmarked = isBookmarked(chatId)
-  const label = getBookmarkMenuLabel(bookmarked)
+  const label = getBookmarkMenuLabel(bookmarked, settingsCache.language)
   button.innerHTML = getBookmarkMenuIconSvg(bookmarked)
   button.title = label
   button.setAttribute("aria-label", label)
@@ -307,7 +313,7 @@ const refreshBookmarkButton = (button: HTMLButtonElement, chatId: string) => {
 
 const refreshFolderButton = (button: HTMLButtonElement, chatId: string) => {
   const inFolder = isChatInAnyFolder(foldersCache, chatId)
-  const label = inFolder ? "Manage folders" : ADD_TO_FOLDER_MENU_LABEL
+  const label = getFolderMenuLabel(inFolder, settingsCache.language)
   button.innerHTML = getFolderMenuIconSvg(inFolder)
   button.title = label
   button.setAttribute("aria-label", label)
@@ -430,6 +436,20 @@ const createFolderButton = (
   return button
 }
 
+let stopNativeMenuWatch: (() => void) | null = null
+
+// A click on Gemini's three-dot button should open its conversation menu.
+// If it never shows up, the menu markup has likely changed.
+const watchNativeMenuOpening = () => {
+  stopNativeMenuWatch?.()
+  stopNativeMenuWatch = watchDomAnchor(
+    "native_menu",
+    probeConversationMenuPanel,
+    NATIVE_MENU_TIMEOUT_MS,
+    NATIVE_MENU_POLL_MS
+  )
+}
+
 const trackNativeMenuButton = (button: HTMLElement) => {
   if (button.dataset.gemfoldersMenuFocusHandler) return
   button.dataset.gemfoldersMenuFocusHandler = "true"
@@ -439,6 +459,7 @@ const trackNativeMenuButton = (button: HTMLElement) => {
       openNativeMenuButton = button
       nativeMenuWasOpen = false
     }
+    watchNativeMenuOpening()
   })
 }
 
@@ -644,7 +665,7 @@ const injectButtonsIntoConversation = (conversationElement: Element) => {
   wrapper.className = ACTIONS_WRAPPER_CLASS
   wrapper.dataset.chatId = chatId
   wrapper.setAttribute("role", "group")
-  wrapper.setAttribute("aria-label", "Chat organization actions")
+  wrapper.setAttribute("aria-label", translate(settingsCache.language, "chatActions"))
 
   // DOM order matches the visual slots: folder on the left, bookmark right.
   if (!settingsCache.hideAddToFolderFromSidebar) {
@@ -666,8 +687,24 @@ const injectButtonsIntoConversation = (conversationElement: Element) => {
 }
 
 const injectButtonsIntoVisibleConversations = () => {
-  queryConversationElements().forEach(injectButtonsIntoConversation)
-  syncMarkerInset()
+  let conversations: HTMLElement[] = []
+  try {
+    conversations = queryConversationElements()
+  } catch {
+    return
+  }
+  conversations.forEach((conversation) => {
+    try {
+      injectButtonsIntoConversation(conversation)
+    } catch {
+      // One unexpected row layout must not stop the others.
+    }
+  })
+  try {
+    syncMarkerInset()
+  } catch {
+    // Cosmetic only.
+  }
 }
 
 const scheduleInjection = () => {
@@ -675,7 +712,11 @@ const scheduleInjection = () => {
   injectionFrame = requestAnimationFrame(() => {
     injectionFrame = null
     injectButtonsIntoVisibleConversations()
-    clearClosedNativeMenuFocus()
+    try {
+      clearClosedNativeMenuFocus()
+    } catch {
+      // ignore
+    }
   })
 }
 
@@ -754,6 +795,9 @@ export const setupSidebarActionButtons = async () => {
   if (isSetup) return
   isSetup = true
 
+  watchDomAnchor("conversation_list", probeConversationListAnchor)
+  watchDomAnchor("sidebar_actions", probeSidebarActionsAnchor)
+
   cleanupPreviousLayout()
   removeInjectedMenuItems()
   injectStyles()
@@ -795,9 +839,11 @@ export const setupSidebarActionButtons = async () => {
       refreshAllButtons()
     }
     if (changes["gemfolders-organizer-settings"]) {
-      settingsCache =
-        changes["gemfolders-organizer-settings"].newValue || DEFAULT_SETTINGS
-      rebuildInlineButtons()
+      // Through getSettings so the language is resolved, not read raw.
+      getSettings().then((next) => {
+        settingsCache = next
+        rebuildInlineButtons()
+      })
     }
   })
 
@@ -817,11 +863,15 @@ export const setupSidebarActionButtons = async () => {
 }
 
 export const setupAuthListener = () => {
-  supabase.auth.onAuthStateChange(async (_event, session) => {
+  supabase.auth.onAuthStateChange((_event, session) => {
     isLoggedIn = Boolean(session?.user)
     userAccessCache = null
-    bookmarksCache = await getBookmarks()
-    foldersCache = await getFolders()
-    refreshAllButtons()
+    // Supabase waits for this callback while it holds the session lock, and
+    // loading the caches needs that lock. Load them after it is released.
+    setTimeout(async () => {
+      bookmarksCache = await getBookmarks()
+      foldersCache = await getFolders()
+      refreshAllButtons()
+    }, 0)
   })
 }

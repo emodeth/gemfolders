@@ -7,10 +7,14 @@ import {
   findNativeMenuPanel,
   findTemplateMenuItem,
   getConversationFromActionsButton,
-  isConversationMenuTrigger
+  isConversationMenuTrigger,
+  NATIVE_MENU_POLL_MS,
+  NATIVE_MENU_TIMEOUT_MS,
+  probeConversationMenuPanel,
+  watchDomAnchor
 } from "./geminiDom"
 import {
-  ADD_TO_FOLDER_MENU_LABEL,
+  getFolderMenuLabel,
   getBookmarkMenuIconSvg,
   getBookmarkMenuLabel,
   getFolderMenuIconSvg
@@ -26,6 +30,7 @@ import {
   type Folder
 } from "./storage"
 import { supabase } from "./supabase"
+import { hasActiveAccess } from "../types/subscription"
 
 const GEMFOLDERS_MENU_ITEM_ATTR = "data-gemfolders-menu-item"
 const INJECTED_CLASS_NAMES = {
@@ -54,6 +59,7 @@ let contextClearTimeout: ReturnType<typeof setTimeout> | null = null
 let injectionTimeouts: ReturnType<typeof setTimeout>[] = []
 let injectionGeneration = 0
 let isInjecting = false
+let stopMenuPanelWatch: (() => void) | null = null
 
 const USER_ACCESS_CACHE_TTL = 5 * 60 * 1000
 
@@ -92,10 +98,8 @@ const checkUserProStatus = async (): Promise<boolean> => {
       .eq("user_id", session.user.id)
       .single()
 
-    const isPro =
-      userAccess?.access_status === "lifetime" ||
-      (userAccess?.current_period_end &&
-        new Date(userAccess.current_period_end) > new Date())
+    // Lifetime, or any unexpired period (paid subscription or 7-day trial).
+    const isPro = hasActiveAccess(userAccess)
 
     userAccessCache = { isPro: !!isPro, checkedAt: Date.now() }
     return !!isPro
@@ -117,7 +121,7 @@ const canAddBookmark = (): { allowed: boolean; reason?: string } => {
     : NOT_LOGGED_IN_MAX_BOOKMARKS
 
   if (bookmarksCache.length >= maxBookmarks) {
-    return { allowed: false, reason: isLoggedIn ? "bookmark limit" : "sign-in" }
+    return { allowed: false, reason: "bookmark limit" }
   }
 
   return { allowed: true }
@@ -433,9 +437,9 @@ const refreshInjectedMenuItems = (menuContent: HTMLElement, chatId: string) => {
   )
   if (folderItem) {
     const inFolder = isChatInAnyFolder(foldersCache, chatId)
-    updateMenuItemLabel(folderItem, ADD_TO_FOLDER_MENU_LABEL)
-    folderItem.title = ADD_TO_FOLDER_MENU_LABEL
-    folderItem.setAttribute("aria-label", ADD_TO_FOLDER_MENU_LABEL)
+    updateMenuItemLabel(folderItem, getFolderMenuLabel(false))
+    folderItem.title = getFolderMenuLabel(false)
+    folderItem.setAttribute("aria-label", getFolderMenuLabel(false))
     setMenuItemLucideIcon(folderItem, getFolderMenuIconSvg(inFolder))
   }
 }
@@ -492,7 +496,7 @@ const injectItemsIntoMenu = (menuPanel: HTMLElement): boolean => {
       const folderItem = createMenuItemFromTemplate(
         menuPanel,
         "folder",
-        ADD_TO_FOLDER_MENU_LABEL,
+        getFolderMenuLabel(false),
         getFolderMenuIconSvg(inFolder),
         () => handleFolderClick(chatId, chatTitle)
       )
@@ -540,6 +544,14 @@ const handleActionsMenuClick = (target: EventTarget | null) => {
   }
   lastInjectedKey = null
   injectionGeneration++
+
+  stopMenuPanelWatch?.()
+  stopMenuPanelWatch = watchDomAnchor(
+    "native_menu",
+    probeConversationMenuPanel,
+    NATIVE_MENU_TIMEOUT_MS,
+    NATIVE_MENU_POLL_MS
+  )
 
   // Defer injection until after Gemini opens the menu.
   setTimeout(() => {
@@ -598,9 +610,13 @@ export const setupNativeMenuInjection = async () => {
   settingsCache = await getSettings()
   await checkUserProStatus()
 
-  document.addEventListener("click", (event) =>
-    handleActionsMenuClick(event.target)
-  )
+  document.addEventListener("click", (event) => {
+    try {
+      handleActionsMenuClick(event.target)
+    } catch {
+      // A reshaped menu must never break Gemini's own click handling.
+    }
+  })
 
   chrome.storage.onChanged.addListener((changes, areaName) => {
     if (areaName !== "local") return
@@ -634,11 +650,15 @@ export const setupNativeMenuInjection = async () => {
 }
 
 export const setupAuthListener = () => {
-  supabase.auth.onAuthStateChange(async (_event, session) => {
+  supabase.auth.onAuthStateChange((_event, session) => {
     isLoggedIn = !!session?.user
     userAccessCache = null
-    bookmarksCache = await getBookmarks()
-    foldersCache = await getFolders()
-    lastInjectedKey = null
+    // Supabase waits for this callback while it holds the session lock, and
+    // loading the caches needs that lock. Load them after it is released.
+    setTimeout(async () => {
+      bookmarksCache = await getBookmarks()
+      foldersCache = await getFolders()
+      lastInjectedKey = null
+    }, 0)
   })
 }

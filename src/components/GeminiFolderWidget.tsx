@@ -16,6 +16,7 @@ import { ThemeWrapper } from "./ThemeWrapper"
 import Tooltip from "./Tooltip"
 import { Button } from "./ui/Button"
 import { Input } from "./ui/Input"
+import { CREATE_FOLDER_EVENT } from "../lib/funnel"
 import { useI18n } from "../lib/i18n"
 
 interface GeminiFolderWidgetProps {
@@ -84,21 +85,14 @@ const getOrCreatePortalContainer = (): HTMLElement => {
   return mountPoint
 }
 
-const GeminiFolderWidget: React.FC<GeminiFolderWidgetProps> = ({
-  onOpenExtension
-}) => {
+/** The visible "Folders" section, without the overlays it opens. */
+export const FolderWidgetBody: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState("")
   const [showAll, setShowAll] = useState(false)
-  const { contextMenu, folders } = useFolder()
-  const { chatContextMenu } = useChat()
+  const { folders } = useFolder()
   const { onOpen } = useModal()
   const { updateSettings } = useSettings()
   const { t } = useI18n()
-  const portalContainerRef = useRef<HTMLElement | null>(null)
-
-  useEffect(() => {
-    portalContainerRef.current = getOrCreatePortalContainer()
-  }, [])
 
   const handleCreateFolder = (e: React.MouseEvent) => {
     e.stopPropagation()
@@ -109,11 +103,99 @@ const GeminiFolderWidget: React.FC<GeminiFolderWidgetProps> = ({
     })
   }
 
+  // "Create your first folder" at the end of the trial flow lands here.
+  const createButtonRef = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    const onCreate = (event: Event) => {
+      const rect = createButtonRef.current?.getBoundingClientRect()
+      if (!rect?.width) return
+      event.preventDefault()
+      onOpen("createFolder", { anchorRect: rect, placement: "right-start" })
+    }
+    globalThis.addEventListener(CREATE_FOLDER_EVENT, onCreate)
+    return () => globalThis.removeEventListener(CREATE_FOLDER_EVENT, onCreate)
+  }, [onOpen])
+
   const displayedFolders = React.useMemo(() => {
     if (!folders) return []
     if (searchTerm || showAll) return folders
     return folders.slice(0, 3)
   }, [folders, searchTerm, showAll])
+
+  return (
+    <div className="gemfolders-folder-widget-visible-content">
+      <div className="organizer-flex organizer-items-center organizer-justify-between organizer-px-2 organizer-py-1 organizer-pl-[14px]">
+        <div className="organizer-flex organizer-items-center organizer-gap-2 organizer-cursor-pointer">
+          <span className="organizer-text-sm organizer-font-medium organizer-text-text-secondary">
+            {t("folders")}
+          </span>
+          <Tooltip text={t("hideFromSidebar")} position="top">
+            <div
+              className="organizer-flex organizer-items-center organizer-justify-center"
+              onClick={(e) => {
+                e.stopPropagation()
+                updateSettings({ hideFoldersFromSidebar: true })
+                toast.success(
+                  t("folderHidden"),
+                  {
+                    id: "folders-hidden-toast",
+                    duration: 4000
+                  }
+                )
+              }}>
+              <EyeOff size={14} className="organizer-text-primary" />
+            </div>
+          </Tooltip>
+        </div>
+        <span ref={createButtonRef}>
+          <Tooltip text={t("createFolder")} position="top" align="end">
+            <Button
+              variant="icon"
+              size="sm"
+              onClick={handleCreateFolder}
+              className="organizer-text-text-secondary hover:organizer-text-text-folder-hover">
+              <Plus size={14} />
+            </Button>
+          </Tooltip>
+        </span>
+      </div>
+
+      <div className="organizer-px-2 organizer-pb-1.5 organizer-pl-[14px]">
+        <Input
+          type="text"
+          placeholder={t("search")}
+          variant="ghost"
+          size="sm"
+          value={searchTerm}
+          onChange={(e) => setSearchTerm(e.target.value)}
+        />
+      </div>
+
+      <div className="organizer-px-2 organizer-pl-[14px]">
+        <FolderTree searchTerm={searchTerm} folders={displayedFolders} treeId="widget" />
+        {!searchTerm && !showAll && folders && folders.length > 3 && (
+          <button
+            type="button"
+            onClick={() => setShowAll(true)}
+            className="organizer-w-full organizer-text-xs hover:organizer-text-primary/70 organizer-cursor-pointer organizer-text-center organizer-mt-2 organizer-text-text-primary organizer-transition-colors organizer-bg-transparent organizer-border-none organizer-outline-none">
+            {t("showMore", { count: folders.length - 3 })}
+          </button>
+        )}
+      </div>
+    </div>
+  )
+}
+
+const GeminiFolderWidget: React.FC<GeminiFolderWidgetProps> = ({
+  onOpenExtension
+}) => {
+  const { contextMenu } = useFolder()
+  const { chatContextMenu } = useChat()
+  const portalContainerRef = useRef<HTMLElement | null>(null)
+
+  useEffect(() => {
+    portalContainerRef.current = getOrCreatePortalContainer()
+  }, [])
 
   const overlayContent = (
     <ThemeWrapper>
@@ -135,64 +217,7 @@ const GeminiFolderWidget: React.FC<GeminiFolderWidgetProps> = ({
         }
       `}</style>
       <div className="organizer-flex organizer-flex-col organizer-h-auto organizer-font-sans organizer-scrollbar-gutter-stable animate-fadeIn">
-        <div className="gemfolders-folder-widget-visible-content">
-          <div className="organizer-flex organizer-items-center organizer-justify-between organizer-px-2 organizer-py-1 organizer-pl-[14px]">
-            <div className="organizer-flex organizer-items-center organizer-gap-2 organizer-cursor-pointer">
-              <span className="organizer-text-sm organizer-font-medium organizer-text-text-secondary">
-                {t("folders")}
-              </span>
-              <Tooltip text={t("hideFromSidebar")} position="top">
-                <div
-                  className="organizer-flex organizer-items-center organizer-justify-center"
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    updateSettings({ hideFoldersFromSidebar: true })
-                    toast.success(
-                      t("folderHidden"),
-                      {
-                        id: "folders-hidden-toast",
-                        duration: 4000
-                      }
-                    )
-                  }}>
-                  <EyeOff size={14} className="organizer-text-primary" />
-                </div>
-              </Tooltip>
-            </div>
-            <Tooltip text={t("createFolder")} position="top" align="end">
-              <Button
-                variant="icon"
-                size="sm"
-                onClick={handleCreateFolder}
-                className="organizer-text-text-secondary hover:organizer-text-text-folder-hover">
-                <Plus size={14} />
-              </Button>
-            </Tooltip>
-          </div>
-
-          <div className="organizer-px-2 organizer-pb-1.5 organizer-pl-[14px]">
-            <Input
-              type="text"
-              placeholder={t("search")}
-              variant="ghost"
-              size="sm"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-
-          <div className="organizer-px-2 organizer-pl-[14px]">
-            <FolderTree searchTerm={searchTerm} folders={displayedFolders} />
-            {!searchTerm && !showAll && folders && folders.length > 3 && (
-              <button
-                type="button"
-                onClick={() => setShowAll(true)}
-                className="organizer-w-full organizer-text-xs hover:organizer-text-primary/70 organizer-cursor-pointer organizer-text-center organizer-mt-2 organizer-text-text-primary organizer-transition-colors organizer-bg-transparent organizer-border-none organizer-outline-none">
-                {t("showMore", { count: folders.length - 3 })}
-              </button>
-            )}
-          </div>
-        </div>
+        <FolderWidgetBody />
       </div>
       {portalContainerRef.current &&
         createPortal(overlayContent, portalContainerRef.current)}

@@ -1,30 +1,48 @@
-import React from 'react';
-import { FolderOpen } from 'lucide-react';
-import { useI18n } from '~lib/i18n';
+import { FolderOpen, FolderPlus } from "lucide-react"
+import React from "react"
+
+import { useModal } from "~context/ModalContext"
+import { useI18n } from "~lib/i18n"
+import { toAnchorRect } from "~lib/utils"
+
+import EmptyState from "./EmptyState"
+import { Button } from "./ui/Button"
 
 interface EmptyFoldersProps {
-  message?: string;
-  description?: string;
+  message?: string
+  description?: string
+  /** Set when the user has no folders at all (not an empty search). */
+  showCreateAction?: boolean
 }
 
 const EmptyFolders: React.FC<EmptyFoldersProps> = ({
   message,
-  description
+  description,
+  showCreateAction = false
 }) => {
-  const { t } = useI18n();
-  return (
-    <div className="organizer-flex organizer-flex-col organizer-items-center organizer-justify-center organizer-py-8 organizer-w-full organizer-text-text-secondary modal-animate-fade">
-      <div className="organizer-bg-surface-hover organizer-p-2 organizer-rounded-full ">
-        <FolderOpen size={24} className="organizer-text-primary/60" />
-      </div>
-      <h3 className="organizer-text-sm organizer-font-medium organizer-mb-1 organizer-text-text-primary">
-        {message || t("noFolders")}
-      </h3>
-      <p className="organizer-text-xs organizer-text-center organizer-text-text-muted organizer-max-w-[200px]">
-        {description || t("folderHelp")}
-      </p>
-    </div>
-  );
-};
+  const { t } = useI18n()
+  const { onOpen } = useModal()
 
-export default EmptyFolders;
+  return (
+    <EmptyState
+      icon={<FolderOpen size={24} />}
+      title={message || t("noFolders")}
+      description={description || t("folderHelp")}
+      action={
+        showCreateAction && (
+          <Button
+            variant="primary"
+            onClick={(e) =>
+              onOpen("createFolder", { anchorRect: toAnchorRect(e.currentTarget) })
+            }
+            className="organizer-flex organizer-items-center organizer-gap-1.5">
+            <FolderPlus size={14} />
+            {t("createFolder")}
+          </Button>
+        )
+      }
+    />
+  )
+}
+
+export default EmptyFolders

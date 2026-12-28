@@ -1,11 +1,16 @@
 import React from "react";
-import { Tree } from "react-arborist";
+import { useSearchTracking } from "~lib/useSearchTracking";
+import { Tree, type NodeApi, type TreeApi } from "react-arborist";
 import toast from "react-hot-toast";
 import Node from "./Node";
 import EmptyFolders from "./EmptyFolders";
 import { useFolder } from "../context/FolderContext";
 import type { Folder } from "~lib/storage";
 import { truncateText } from "~lib/utils";
+import { useI18n } from "~lib/i18n";
+import { BULK_ACTIONS_ENABLED } from "~lib/featureFlags";
+import { getOpenFolders, rememberOpenFolders, type TreeId } from "~lib/panelState";
+import BulkActionBar, { BulkSelectionContext } from "./BulkActionBar";
 
 // Matches the row pitch of Gemini's own sidebar items.
 const ROW_HEIGHT = 32;
@@ -14,12 +19,60 @@ interface FolderTreeProps {
   searchTerm?: string;
   folders?: Folder[];
   dragWidth?: number;
+  /** Which tree this is, so each one remembers its own open folders. */
+  treeId: TreeId;
 }
 
-const FolderTree = ({ searchTerm, folders: propFolders, dragWidth = 260 }: FolderTreeProps) => {
+const FolderTree = ({ searchTerm, folders: propFolders, dragWidth = 260, treeId }: FolderTreeProps) => {
   const { folders: contextFolders, onCreate, onMove } = useFolder();
+  const { t } = useI18n();
   const folders = propFolders ?? contextFolders;
-  const [expandedIds, setExpandedIds] = React.useState<Set<string>>(new Set());
+  const [expandedIds, setExpandedIds] = React.useState<Set<string>>(() => new Set(getOpenFolders(treeId)));
+  const isSearching = !!searchTerm;
+
+  React.useEffect(() => {
+    rememberOpenFolders(treeId, [...expandedIds]);
+  }, [treeId, expandedIds]);
+  const treeRef = React.useRef<TreeApi<Folder> | null>(null);
+  const [bulkActive, setBulkActive] = React.useState(false);
+  const [selectedIds, setSelectedIds] = React.useState<string[]>([]);
+
+  const clearSelection = React.useCallback(() => {
+    treeRef.current?.deselectAll();
+    setSelectedIds([]);
+    setBulkActive(false);
+  }, []);
+
+  const bulkSelection = React.useMemo(
+    () => ({
+      active: bulkActive,
+      enter: (reset = true) => {
+        // Start a fresh multi-selection rather than extending the invisible
+        // single selection left by earlier plain clicks.
+        if (!bulkActive && reset) treeRef.current?.deselectAll();
+        setBulkActive(true);
+      },
+      exit: () => setBulkActive(false),
+    }),
+    [bulkActive]
+  );
+
+  // Search uses its own tree (see the key below), so a selection can't carry over.
+  React.useEffect(() => clearSelection(), [isSearching, clearSelection]);
+
+  React.useEffect(() => {
+    if (!bulkActive) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") clearSelection();
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [bulkActive, clearSelection]);
+
+  const handleSelect = (nodes: NodeApi<Folder>[]) => {
+    setSelectedIds(nodes.map((node) => node.id));
+    if (nodes.length === 0) setBulkActive(false);
+  };
 
   const handleCreate = async ({ parentId, index, type }: { parentId: string | null, index: number, type: "internal" | "leaf" }) => {
     const result = await onCreate({
@@ -61,12 +114,11 @@ const FolderTree = ({ searchTerm, folders: propFolders, dragWidth = 260 }: Folde
     if (isReorder) return;
 
     const targetName = findFolderName(parentId, folders);
-    const itemCount = dragIds.length;
 
-    if (targetName === "root") {
-      toast.success(`Moved ${itemCount} item${itemCount > 1 ? 's' : ''} to root`);
+    if (parentId === null) {
+      toast.success(t("movedToTopLevel"));
     } else if (targetName) {
-      toast.success(`Moved ${itemCount} item${itemCount > 1 ? 's' : ''} to "${truncateText(targetName)}"`);
+      toast.success(t("movedTo", { name: truncateText(targetName) }));
     }
   };
 
@@ -124,6 +176,15 @@ const FolderTree = ({ searchTerm, folders: propFolders, dragWidth = 260 }: Folde
     return filterNodes(folders);
   }, [folders, searchTerm]);
 
+  useSearchTracking(
+    searchTerm,
+    React.useMemo(() => {
+      const count = (nodes: Folder[]): number =>
+        nodes.reduce((n, node) => n + 1 + count(node.children || []), 0);
+      return searchTerm && filteredFolders ? count(filteredFolders) : 0;
+    }, [filteredFolders, searchTerm])
+  );
+
   const searchExpandedIds = React.useMemo(() => {
     if (!searchTerm || !filteredFolders) return new Set<string>();
 
@@ -149,12 +210,14 @@ const FolderTree = ({ searchTerm, folders: propFolders, dragWidth = 260 }: Folde
   }, [filteredFolders, effectiveExpandedIds]);
 
   const handleToggle = (id: string) => {
+    if (isSearching) return;
+    const isOpen = !!treeRef.current?.isOpen(id);
     setExpandedIds(prev => {
       const next = new Set(prev);
-      if (next.has(id)) {
-        next.delete(id);
-      } else {
+      if (isOpen) {
         next.add(id);
+      } else {
+        next.delete(id);
       }
       return next;
     });
@@ -163,16 +226,25 @@ const FolderTree = ({ searchTerm, folders: propFolders, dragWidth = 260 }: Folde
   if (!folders) return null;
 
   if (searchTerm && filteredFolders.length === 0) {
-    return <EmptyFolders message="No results found" description="Try adjusting your search" />;
+    return <EmptyFolders message={t("noResults")} description={t("tryDifferentSearch")} />;
   }
 
   if (folders.length === 0) {
-    return <EmptyFolders />;
+    return <EmptyFolders showCreateAction />;
   }
 
+  const showBulkBar = BULK_ACTIONS_ENABLED && bulkActive && selectedIds.length > 0;
+
   return (
+    <BulkSelectionContext.Provider value={bulkSelection}>
     <div style={{ position: 'relative' }} className="organizer-h-full" id="gemfolders-folder-tree">
       <Tree
+        // A separate tree while searching: every match shows, even inside folders
+        // the user collapsed, and the open folders come back afterwards.
+        key={isSearching ? "search" : "browse"}
+        ref={treeRef}
+        onSelect={handleSelect}
+        disableMultiSelection={!BULK_ACTIONS_ENABLED}
         className="gemfolders-tree organizer-overflow-x-hidden"
         width={"100%"}
         height={treeHeight}
@@ -180,7 +252,10 @@ const FolderTree = ({ searchTerm, folders: propFolders, dragWidth = 260 }: Folde
         data={filteredFolders}
         onCreate={handleCreate}
         onMove={handleMove}
-        openByDefault={!!searchTerm}
+        openByDefault={isSearching}
+        initialOpenState={
+          isSearching ? {} : Object.fromEntries([...expandedIds].map((id) => [id, true]))
+        }
         disableDrag={!!searchTerm}
         disableDrop={({ parentNode }) =>
           !!searchTerm || parentNode?.data.type === 'chat'
@@ -189,7 +264,11 @@ const FolderTree = ({ searchTerm, folders: propFolders, dragWidth = 260 }: Folde
       >
         {(props) => <Node {...props} dragWidth={dragWidth} />}
       </Tree>
+      {/* Below the rows: above them it would push the list down between two
+          Ctrl+clicks and the second click would hit the wrong row. */}
+      {showBulkBar && <BulkActionBar selectedIds={selectedIds} onClear={clearSelection} />}
     </div>
+    </BulkSelectionContext.Provider>
   )
 }
 

@@ -53,7 +53,7 @@ const AddToFolderModal: React.FC = () => {
   const { t } = useI18n();
   const { onClose, data } = useModal();
   const { folders, onAddChatsToFolder, onCreate } = useFolder();
-  const { canCreateFolder, showPaywall, showSignInPaywall, isLoggedIn } = useTierLimits();
+  const { canCreateFolder, showPaywall } = useTierLimits();
   const { chatId, chatTitle, chatUrl } = data || {};
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -91,21 +91,17 @@ const AddToFolderModal: React.FC = () => {
         url: chatUrl || `https://gemini.google.com/app/${chatId}`
       }]);
       const targetFolder = allFlatFolders.find(f => f.id === folderId);
-      toast.success(`Added to "${truncateText(targetFolder?.name || 'folder')}"`);
+      toast.success(t("addedToFolder", { name: truncateText(targetFolder?.name || "") }));
       onClose();
     } catch (error) {
       console.error("Failed to add chat to folder:", error);
-      toast.error("Failed to add to folder");
+      toast.error(t("addToFolderFailed"));
     }
   };
 
   const handleToggleCreateForm = () => {
     if (!canCreateFolder()) {
-      if (!isLoggedIn) {
-        showSignInPaywall("folder limit");
-      } else {
-        showPaywall("folder limit");
-      }
+      showPaywall("folder limit");
       return;
     }
     setShowCreateForm((prev) => !prev);
@@ -122,7 +118,7 @@ const AddToFolderModal: React.FC = () => {
       parentId: null,
       index: 0,
     });
-    toast.success(`Folder "${truncateText(folderName)}" created`);
+    toast.success(t("folderCreated", { name: truncateText(folderName) }));
     setShowCreateForm(false);
     setFolderName("");
   };
@@ -195,7 +191,7 @@ const AddToFolderModal: React.FC = () => {
         {filteredFolders.length === 0 ? (
           <div className="organizer-text-center organizer-py-8">
             <p className="organizer-text-text-secondary organizer-text-sm">
-              {searchQuery ? "No folders match your search." : "No folders available. Create a folder first."}
+              {searchQuery ? t("noFoldersMatch") : t("noFoldersAvailable")}
             </p>
           </div>
         ) : (

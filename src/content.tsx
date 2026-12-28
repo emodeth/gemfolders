@@ -11,21 +11,31 @@ import { SettingsProvider } from "~context/SettingsContext"
 import { AuthProvider } from "~context/AuthContext"
 import { SubscriptionProvider } from "~context/SubscriptionContext"
 import { TierLimitsProvider } from "~context/TierLimitsContext"
+import { PromptProvider } from "~context/PromptContext"
+import { EXPORT_V2_ENABLED, PROMPT_LIBRARY_ENABLED } from "~lib/featureFlags"
+import { watchDomAnchor } from "~lib/geminiDom"
+import { probeConversationAnchor } from "~lib/geminiConversation"
 import { ThemeWrapper } from "~components/ThemeWrapper"
 import ToastProvider from "~components/ToastProvider"
+import DomBreakageNotice from "~components/DomBreakageNotice"
 import {
   setupAuthListener,
   setupSidebarActionButtons
 } from "~lib/injectSidebarActionButtons"
 import { setupFolderWidgetInjection } from "~lib/injectFolderWidget"
 import { getSettings } from "~lib/settings"
+import { translate } from "~lib/i18n"
+import { rememberPanelOpen, wasPanelOpen } from "~lib/panelState"
 import { setupDeleteHandler } from "~lib/deleteHandler"
 import { setupRenameHandler } from "~lib/renameHandler"
 
 import Sidebar from "./components/Sidebar"
 import ModalManager from "./components/ModalManager"
+import { TrialEndedNotifier } from "./components/TrialReminders"
 import OnboardingTrigger from "./components/OnboardingTrigger"
+import SignInContinuation from "./components/SignInContinuation"
 import SidebarButtonContainer from "./components/SidebarButtonContainer"
+import PromptPicker from "./components/PromptPicker"
 
 
 
@@ -53,7 +63,9 @@ export const getStyle = (): HTMLStyleElement => {
 }
 
 const PlasmoOverlay = () => {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+  const [isSidebarOpen, setIsSidebarOpen] = useState(wasPanelOpen)
+
+  useEffect(() => rememberPanelOpen(isSidebarOpen), [isSidebarOpen])
 
   useEffect(() => {
     getSettings().then((settings) => {
@@ -88,6 +100,11 @@ const PlasmoOverlay = () => {
   }, [])
 
   useEffect(() => {
+    // Inert until the conversation selectors are verified (see geminiDom.ts).
+    if (EXPORT_V2_ENABLED) return watchDomAnchor("conversation_view", probeConversationAnchor)
+  }, [])
+
+  useEffect(() => {
     setupDeleteHandler()
     setupRenameHandler()
   }, [])
@@ -105,12 +122,14 @@ const PlasmoOverlay = () => {
   }, [])
 
   useEffect(() => {
-    const handleBookmarkChange = (event: CustomEvent) => {
+    const handleBookmarkChange = async (event: CustomEvent) => {
       const { action } = event.detail
+      if (action !== "added" && action !== "removed") return
+      const { language } = await getSettings()
       if (action === "added") {
-        toast.success("Chat bookmarked")
-      } else if (action === "removed") {
-        toast.success("Bookmark removed")
+        toast.success(translate(language, "chatBookmarked"))
+      } else {
+        toast.success(translate(language, "bookmarkRemoved"))
       }
     }
 
@@ -128,9 +147,8 @@ const PlasmoOverlay = () => {
         sessionStorage.setItem("gemfolders-paywall-reason", reason)
       }
       openSidebar()
-      const modalEvent = reason === "sign-in" ? "gemfolders-open-signin-paywall-modal" : "gemfolders-open-paywall-modal"
       setTimeout(() => {
-        globalThis.dispatchEvent(new CustomEvent(modalEvent, { detail: { reason } }))
+        globalThis.dispatchEvent(new CustomEvent("gemfolders-open-paywall-modal", { detail: { reason } }))
       }, 100)
     }
 
@@ -148,16 +166,22 @@ const PlasmoOverlay = () => {
           <ThemeProvider>
             <ThemeWrapper>
               <ToastProvider />
+              <DomBreakageNotice />
               <ModalProvider>
                 <FolderProvider>
                   <BookmarkProvider>
                     <ChatProvider>
+                      <PromptProvider>
                       <TierLimitsProvider>
                         <OnboardingTrigger />
+                        <SignInContinuation />
+                        <TrialEndedNotifier />
                         <SidebarButtonContainer onClick={toggleSidebar} />
                         <Sidebar isOpen={isSidebarOpen} onClose={closeSidebar} />
                         <ModalManager enablePaywallListener={true} />
+                        {PROMPT_LIBRARY_ENABLED && <PromptPicker />}
                       </TierLimitsProvider>
+                      </PromptProvider>
                     </ChatProvider>
                   </BookmarkProvider>
                 </FolderProvider>

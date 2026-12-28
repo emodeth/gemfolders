@@ -16,12 +16,16 @@ import cssText from "data-text:~style.css";
 import { getSettings, type Settings } from "./settings";
 import {
   findFolderWidgetInjectionPoint,
+  probeFolderWidgetAnchor,
+  watchDomAnchor,
   type FolderWidgetInjectionPoint
 } from "./geminiDom";
 
 let cachedSettings: Settings | null = null;
 const WIDGET_CONTAINER_ID = "gemfolders-organizer-folder-widget";
 const WIDGET_STYLES_ID = "gemfolders-organizer-folder-styles";
+const HIDE_FOLDERS_BODY_CLASS = "gemfolders-organizer-hide-folders-widget";
+const HIDE_FOLDERS_HOST_CLASS = "gemfolders-hide-folders";
 
 let widgetRoot: Root | null = null;
 let containerObserver: ResizeObserver | null = null;
@@ -98,6 +102,16 @@ const getShadowStyles = () => {
        padding: 0 !important;
     }
 
+    /* Firefox does not support :host-context(), so the same rules are keyed
+       off a class that applySettings() also toggles on the host element. */
+    :host(.${HIDE_FOLDERS_HOST_CLASS}) .gemfolders-folder-widget-visible-content {
+      display: none !important;
+    }
+
+    :host(.${HIDE_FOLDERS_HOST_CLASS}) {
+      padding: 0 !important;
+    }
+
     :host(.collapsed) {
       display: none !important;
     }
@@ -165,6 +179,10 @@ const findInjectionPoint = (): FolderWidgetInjectionPoint | null => {
 const createWidgetContainer = (): HTMLDivElement => {
   const container = document.createElement("div");
   container.id = WIDGET_CONTAINER_ID;
+  container.classList.toggle(
+    HIDE_FOLDERS_HOST_CLASS,
+    document.body.classList.contains(HIDE_FOLDERS_BODY_CLASS)
+  );
 
   const shadow = container.attachShadow({ mode: "open" });
   shadow.appendChild(getShadowStyles());
@@ -241,11 +259,11 @@ const renderWidget = (container: HTMLElement) => {
 };
 
 const applySettings = (settings: Settings) => {
-  if (settings.hideFoldersFromSidebar) {
-    document.body.classList.add("gemfolders-organizer-hide-folders-widget");
-  } else {
-    document.body.classList.remove("gemfolders-organizer-hide-folders-widget");
-  }
+  const hide = !!settings.hideFoldersFromSidebar;
+  document.body.classList.toggle(HIDE_FOLDERS_BODY_CLASS, hide);
+  document
+    .getElementById(WIDGET_CONTAINER_ID)
+    ?.classList.toggle(HIDE_FOLDERS_HOST_CLASS, hide);
 };
 
 export const injectFolderWidget = (): boolean => {
@@ -307,28 +325,39 @@ export const setupFolderWidgetInjection = () => {
   if (isSetup) return;
   isSetup = true;
 
+  watchDomAnchor("folder_widget", probeFolderWidgetAnchor);
+
   getSettings().then((s) => {
     cachedSettings = s;
     applySettings(s);
   });
 
-  injectFolderWidget();
+  try {
+    injectFolderWidget();
+  } catch {
+    // Retried by the observer below.
+  }
 
   const syncWidget = () => {
     widgetSyncFrame = null;
 
-    const injectionPoint = findInjectionPoint();
-    if (!injectionPoint) return;
+    try {
+      const injectionPoint = findInjectionPoint();
+      if (!injectionPoint) return;
 
-    const existingWidget = document.getElementById(
-      WIDGET_CONTAINER_ID
-    ) as HTMLDivElement | null;
-    if (existingWidget) {
-      repositionWidget(existingWidget, injectionPoint);
-      return;
+      const existingWidget = document.getElementById(
+        WIDGET_CONTAINER_ID
+      ) as HTMLDivElement | null;
+      if (existingWidget) {
+        repositionWidget(existingWidget, injectionPoint);
+        return;
+      }
+
+      injectFolderWidget();
+    } catch {
+      // A missing or reshaped anchor must never break the page; the
+      // breakage alarm reports it instead.
     }
-
-    injectFolderWidget();
   };
 
   const scheduleWidgetSync = () => {

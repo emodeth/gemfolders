@@ -37,3 +37,14 @@ keys.json
 
 # typescript
 .tsbuildinfo
+
+# Local database backups (contain user data)
+backup-*.sql
+
+# Local ops report (contains customer data)
+OPS_REPORT.md
+
+# Local Chromium profile (DOM samples, store screenshots) and raw captures
+scripts/dev-profile/
+scripts/screenshots/.raw/
+scripts/screenshots/.self-test/

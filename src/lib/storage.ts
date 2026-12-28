@@ -1,6 +1,9 @@
 import { v4 as uuidv4 } from "uuid"
 
 import { getRandomColor } from "../constants/colors"
+import { track } from "./analytics"
+import { trackChatsAdded, trackFolderCreated } from "./analyticsUsage"
+import { removeChatNodes } from "./bulkActions"
 import {
   getCurrentUserId,
   markLocalUnowned,
@@ -92,6 +95,8 @@ export const createFolder = async (
   }
 
   await saveFolders(folders)
+  if (type === "folder") void trackFolderCreated(folders, newId)
+  else trackChatsAdded(folders)
   return { folders, newFolder: newNode }
 }
 
@@ -200,6 +205,7 @@ export const addChatsToFolder = async (
 
   addChats(folders)
   await saveFolders(folders)
+  trackChatsAdded(folders)
   return folders
 }
 
@@ -280,6 +286,16 @@ export const deleteChatFromFolder = async (
 
   await saveFolders(folders)
   return folders
+}
+
+/** Bulk "remove from folder": drops the chat nodes, never the Gemini chats. */
+export const removeChatsFromFolders = async (
+  chatIds: string[]
+): Promise<Folder[]> => {
+  const folders = await getFolders()
+  const updatedFolders = removeChatNodes(folders, chatIds)
+  await saveFolders(updatedFolders)
+  return updatedFolders
 }
 
 export const moveChat = async (
@@ -500,6 +516,7 @@ export const addBookmark = async (chat: {
 
   const updatedBookmarks = [newBookmark, ...bookmarks]
   await saveBookmarks(updatedBookmarks)
+  track("bookmark_added", { total_bookmarks: updatedBookmarks.length })
   return updatedBookmarks
 }
 
