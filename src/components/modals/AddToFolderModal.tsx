@@ -195,7 +195,7 @@ const AddToFolderModal: React.FC = () => {
         {filteredFolders.length === 0 ? (
           <div className="organizer-text-center organizer-py-8">
             <p className="organizer-text-text-secondary organizer-text-sm">
-              {searchQuery ? "No folders match your search." : "No folders available. Create a folder first."}
+              {searchQuery ? t("noFoldersMatch") : t("noFoldersAvailable")}
             </p>
           </div>
         ) : (

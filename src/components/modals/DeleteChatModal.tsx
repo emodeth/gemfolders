@@ -25,9 +25,7 @@ const DeleteChatModal: React.FC = () => {
       <ModalHeader
         icon={<MessageSquareText size={16} />}
         title={
-          <>
-            {t("remove")} {chatName}
-          </>
+          t("removeNamed", { name: chatName })
         }
         onClose={onClose}
       />

@@ -4,7 +4,6 @@ interface ChatItemProps {
   chat: {
     id: string;
     title: string;
-    date?: string;
   };
   isSelected: boolean;
   onToggle: (id: string) => void;
@@ -43,11 +42,6 @@ const ChatItem: React.FC<ChatItemProps> = ({ chat, isSelected, onToggle }) => {
         <div className="organizer-text-sm organizer-text-text-primary organizer-break-words">
           {chat.title}
         </div>
-        {chat.date && (
-          <div className="organizer-text-xs organizer-text-text-muted">
-            Updated at: {chat.date}
-          </div>
-        )}
       </div>
     </div>
   );

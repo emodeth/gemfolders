@@ -25,3 +25,17 @@ export const rememberPanelOpen = (open: boolean) => write(OPEN_KEY, open ? "1" :
 
 export const getRememberedTab = (): string | null => read(TAB_KEY)
 export const rememberTab = (tab: string) => write(TAB_KEY, tab)
+
+export type TreeId = "panel" | "widget"
+const openFoldersKey = (tree: TreeId) => `gemfolders-open-folders-${tree}`
+
+export const getOpenFolders = (tree: TreeId): string[] => {
+  try {
+    const ids: unknown = JSON.parse(read(openFoldersKey(tree)) ?? "[]")
+    return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === "string") : []
+  } catch {
+    return []
+  }
+}
+export const rememberOpenFolders = (tree: TreeId, ids: string[]) =>
+  write(openFoldersKey(tree), ids.length ? JSON.stringify(ids) : null)
