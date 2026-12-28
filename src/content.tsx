@@ -33,7 +33,7 @@ import Sidebar from "./components/Sidebar"
 import ModalManager from "./components/ModalManager"
 import { TrialEndedNotifier } from "./components/TrialReminders"
 import OnboardingTrigger from "./components/OnboardingTrigger"
-import TrialRequestTrigger from "./components/TrialRequestTrigger"
+import SignInContinuation from "./components/SignInContinuation"
 import SidebarButtonContainer from "./components/SidebarButtonContainer"
 import PromptPicker from "./components/PromptPicker"
 
@@ -147,9 +147,8 @@ const PlasmoOverlay = () => {
         sessionStorage.setItem("gemfolders-paywall-reason", reason)
       }
       openSidebar()
-      const modalEvent = reason === "sign-in" ? "gemfolders-open-signin-paywall-modal" : "gemfolders-open-paywall-modal"
       setTimeout(() => {
-        globalThis.dispatchEvent(new CustomEvent(modalEvent, { detail: { reason } }))
+        globalThis.dispatchEvent(new CustomEvent("gemfolders-open-paywall-modal", { detail: { reason } }))
       }, 100)
     }
 
@@ -175,7 +174,7 @@ const PlasmoOverlay = () => {
                       <PromptProvider>
                       <TierLimitsProvider>
                         <OnboardingTrigger />
-                        <TrialRequestTrigger />
+                        <SignInContinuation />
                         <TrialEndedNotifier />
                         <SidebarButtonContainer onClick={toggleSidebar} />
                         <Sidebar isOpen={isSidebarOpen} onClose={closeSidebar} />

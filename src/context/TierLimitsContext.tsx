@@ -4,6 +4,7 @@ import { PAYWALL_ENABLED } from "~lib/featureFlags"
 import type { Folder } from "~lib/storage"
 import { FREE_TIER_LIMITS, NOT_LOGGED_IN_LIMITS } from "~lib/tierLimits"
 
+import { OPEN_FUNNEL_EVENT, type FunnelData } from "../lib/funnel"
 import { useAuth } from "./AuthContext"
 import { useBookmark } from "./BookmarkContext"
 import { useFolder } from "./FolderContext"
@@ -30,7 +31,6 @@ interface TierLimitsContextType {
   canCreatePrompt: () => boolean
   // Paywall triggers
   showPaywall: (reason?: string) => void
-  showSignInPaywall: (reason?: string) => void
   // Helper
   getFolderDepth: (folderId: string) => number
 }
@@ -77,7 +77,7 @@ export const TierLimitsProvider: React.FC<{ children: React.ReactNode }> = ({
   const { isPro } = useSubscription()
   const { folders } = useFolder()
   const { bookmarks } = useBookmark()
-  const { onOpen } = useModal()
+  const { onOpen, onClose } = useModal()
   const promptCount = usePromptsOptional()?.prompts.length ?? 0
 
   const isLoggedIn = !!session?.user
@@ -102,16 +102,15 @@ export const TierLimitsProvider: React.FC<{ children: React.ReactNode }> = ({
 
   const showPaywall = useCallback(
     (reason?: string) => {
-      onOpen("paywall", { reason })
+      if (isLoggedIn) {
+        onOpen("paywall", { reason })
+        return
+      }
+      onClose()
+      const detail: FunnelData = { step: "limit", reason }
+      globalThis.dispatchEvent(new CustomEvent(OPEN_FUNNEL_EVENT, { detail }))
     },
-    [onOpen]
-  )
-
-  const showSignInPaywall = useCallback(
-    (reason?: string) => {
-      onOpen("signInPaywall", { reason })
-    },
-    [onOpen]
+    [isLoggedIn, onOpen, onClose]
   )
 
   const canCreateFolder = useCallback((): boolean => {
@@ -151,7 +150,6 @@ export const TierLimitsProvider: React.FC<{ children: React.ReactNode }> = ({
       canBookmark,
       canCreatePrompt,
       showPaywall,
-      showSignInPaywall,
       getFolderDepth
     }),
     [
@@ -166,7 +164,6 @@ export const TierLimitsProvider: React.FC<{ children: React.ReactNode }> = ({
       canBookmark,
       canCreatePrompt,
       showPaywall,
-      showSignInPaywall,
       getFolderDepth
     ]
   )

@@ -17,9 +17,7 @@ const AddSubfolderModal: React.FC = () => {
   const {
     canCreateFolder,
     canCreateSubfolder,
-    showPaywall,
-    showSignInPaywall,
-    isLoggedIn
+    showPaywall
   } = useTierLimits()
   const [folderName, setFolderName] = useState("")
   const { t } = useI18n()
@@ -66,20 +64,12 @@ const AddSubfolderModal: React.FC = () => {
     if (!folderName.trim()) return
 
     if (!canCreateFolder()) {
-      if (!isLoggedIn) {
-        showSignInPaywall("folder limit")
-      } else {
-        showPaywall("folder limit")
-      }
+      showPaywall("folder limit")
       return
     }
 
     if (parentId && !canCreateSubfolder(parentId)) {
-      if (!isLoggedIn) {
-        showSignInPaywall("subfolder limit")
-      } else {
-        showPaywall("subfolder limit")
-      }
+      showPaywall("subfolder limit")
       return
     }
 

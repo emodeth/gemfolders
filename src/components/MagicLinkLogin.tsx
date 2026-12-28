@@ -1,10 +1,8 @@
 import { useState } from "react"
-import { MAGIC_LINK_PENDING_KEY } from "~context/AuthContext"
 import toast from "react-hot-toast"
 import { Send } from "lucide-react"
 
-import { detectBrowser } from "~lib/browser"
-import { supabase } from "~lib/supabase"
+import { sendMagicLink } from "~lib/magicLink"
 import { Input } from "~components/ui/Input"
 import { useI18n } from "~lib/i18n"
 
@@ -17,22 +15,7 @@ function MagicLinkLogin() {
     e.preventDefault()
     setLoading(true)
     try {
-      // Chrome keeps using the project's Site URL unchanged. Edge and Firefox
-      // have a different extension origin (Firefox's is random per install),
-      // so send the link back to this build's own options page. The URL must
-      // be allowed in Supabase Auth > URL Configuration > Redirect URLs.
-      const { error } = await supabase.auth.signInWithOtp({
-        email,
-        ...(detectBrowser() === "chrome"
-          ? {}
-          : {
-              options: {
-                emailRedirectTo: chrome.runtime.getURL("options.html")
-              }
-            })
-      })
-      if (error) throw error
-      chrome.storage.local.set({ [MAGIC_LINK_PENDING_KEY]: Date.now() })
+      await sendMagicLink(email)
       toast.success(t("magicSent"))
     } catch (error) {
       toast.error(error.error_description || error.message)

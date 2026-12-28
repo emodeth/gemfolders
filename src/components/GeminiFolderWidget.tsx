@@ -16,6 +16,7 @@ import { ThemeWrapper } from "./ThemeWrapper"
 import Tooltip from "./Tooltip"
 import { Button } from "./ui/Button"
 import { Input } from "./ui/Input"
+import { CREATE_FOLDER_EVENT } from "../lib/funnel"
 import { useI18n } from "../lib/i18n"
 
 interface GeminiFolderWidgetProps {
@@ -102,6 +103,19 @@ export const FolderWidgetBody: React.FC = () => {
     })
   }
 
+  // "Create your first folder" at the end of the trial flow lands here.
+  const createButtonRef = useRef<HTMLSpanElement>(null)
+  useEffect(() => {
+    const onCreate = (event: Event) => {
+      const rect = createButtonRef.current?.getBoundingClientRect()
+      if (!rect?.width) return
+      event.preventDefault()
+      onOpen("createFolder", { anchorRect: rect, placement: "right-start" })
+    }
+    globalThis.addEventListener(CREATE_FOLDER_EVENT, onCreate)
+    return () => globalThis.removeEventListener(CREATE_FOLDER_EVENT, onCreate)
+  }, [onOpen])
+
   const displayedFolders = React.useMemo(() => {
     if (!folders) return []
     if (searchTerm || showAll) return folders
@@ -133,15 +147,17 @@ export const FolderWidgetBody: React.FC = () => {
             </div>
           </Tooltip>
         </div>
-        <Tooltip text={t("createFolder")} position="top" align="end">
-          <Button
-            variant="icon"
-            size="sm"
-            onClick={handleCreateFolder}
-            className="organizer-text-text-secondary hover:organizer-text-text-folder-hover">
-            <Plus size={14} />
-          </Button>
-        </Tooltip>
+        <span ref={createButtonRef}>
+          <Tooltip text={t("createFolder")} position="top" align="end">
+            <Button
+              variant="icon"
+              size="sm"
+              onClick={handleCreateFolder}
+              className="organizer-text-text-secondary hover:organizer-text-text-folder-hover">
+              <Plus size={14} />
+            </Button>
+          </Tooltip>
+        </span>
       </div>
 
       <div className="organizer-px-2 organizer-pb-1.5 organizer-pl-[14px]">

@@ -121,7 +121,7 @@ const canAddBookmark = (): { allowed: boolean; reason?: string } => {
     : NOT_LOGGED_IN_MAX_BOOKMARKS
 
   if (bookmarksCache.length >= maxBookmarks) {
-    return { allowed: false, reason: isLoggedIn ? "bookmark limit" : "sign-in" }
+    return { allowed: false, reason: "bookmark limit" }
   }
 
   return { allowed: true }
@@ -650,11 +650,15 @@ export const setupNativeMenuInjection = async () => {
 }
 
 export const setupAuthListener = () => {
-  supabase.auth.onAuthStateChange(async (_event, session) => {
+  supabase.auth.onAuthStateChange((_event, session) => {
     isLoggedIn = !!session?.user
     userAccessCache = null
-    bookmarksCache = await getBookmarks()
-    foldersCache = await getFolders()
-    lastInjectedKey = null
+    // Supabase waits for this callback while it holds the session lock, and
+    // loading the caches needs that lock. Load them after it is released.
+    setTimeout(async () => {
+      bookmarksCache = await getBookmarks()
+      foldersCache = await getFolders()
+      lastInjectedKey = null
+    }, 0)
   })
 }

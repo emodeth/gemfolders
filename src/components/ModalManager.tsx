@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect } from 'react';
 import { useModal } from '../context/ModalContext';
 import { useSettings } from '../context/SettingsContext';
+import { useTierLimits } from '../context/TierLimitsContext';
 import CreateFolderModal from '~components/modals/CreateFolderModal';
 import ColorPickerModal from '~components/modals/ColorPickerModal';
 import DeleteFolderModal from '~components/modals/DeleteFolderModal';
@@ -13,24 +14,25 @@ import MoveChatModal from '~components/modals/MoveChatModal';
 import AddToFolderModal from '~components/modals/AddToFolderModal';
 
 import PaywallModal from '~components/modals/PaywallModal';
-import SignInPaywallModal from '~components/modals/SignInPaywallModal';
+import { OPEN_FUNNEL_EVENT } from '~lib/funnel';
+import FunnelModal from '~components/modals/FunnelModal';
 import PromptModal from '~components/modals/PromptModal';
-import OnboardingModal from '~components/modals/OnboardingModal';
 
 interface ModalManagerProps {
   enablePaywallListener?: boolean;
 }
 
 const ModalManager: React.FC<ModalManagerProps> = ({ enablePaywallListener = false }) => {
-  const { type, isOpen, onClose, onOpen } = useModal();
+  const { type, isOpen, data, onClose, onOpen } = useModal();
   const { updateSettings } = useSettings();
+  const { showPaywall } = useTierLimits();
 
   // Esc or a click outside. Closing the first-run dialog keeps the defaults;
   // without saving that, it would come back on every page load.
   const dismiss = useCallback(() => {
-    if (type === 'onboarding') void updateSettings({ hasSeenOnboarding: true });
+    if (type === 'funnel' && data?.step === 'intro') void updateSettings({ hasSeenOnboarding: true });
     onClose();
-  }, [type, updateSettings, onClose]);
+  }, [type, data, updateSettings, onClose]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -75,22 +77,21 @@ const ModalManager: React.FC<ModalManagerProps> = ({ enablePaywallListener = fal
 
     const handleOpenPaywall = (event: CustomEvent) => {
       const { reason } = event.detail || {};
-      onOpen('paywall', { reason });
+      showPaywall(reason);
     };
 
-    const handleOpenSignInPaywall = (event: CustomEvent) => {
-      const { reason } = event.detail || {};
-      onOpen('signInPaywall', { reason });
+    const handleOpenFunnel = (event: CustomEvent) => {
+      onOpen('funnel', event.detail);
     };
 
     globalThis.addEventListener('gemfolders-open-paywall-modal', handleOpenPaywall as EventListener);
-    globalThis.addEventListener('gemfolders-open-signin-paywall-modal', handleOpenSignInPaywall as EventListener);
+    globalThis.addEventListener(OPEN_FUNNEL_EVENT, handleOpenFunnel as EventListener);
 
     return () => {
       globalThis.removeEventListener('gemfolders-open-paywall-modal', handleOpenPaywall as EventListener);
-      globalThis.removeEventListener('gemfolders-open-signin-paywall-modal', handleOpenSignInPaywall as EventListener);
+      globalThis.removeEventListener(OPEN_FUNNEL_EVENT, handleOpenFunnel as EventListener);
     };
-  }, [onOpen, enablePaywallListener]);
+  }, [onOpen, showPaywall, enablePaywallListener]);
 
   if (!isOpen || !type) return null;
 
@@ -109,7 +110,7 @@ const ModalManager: React.FC<ModalManagerProps> = ({ enablePaywallListener = fal
     <div
       data-modal-overlay="true"
       className={`organizer-fixed organizer-inset-0 organizer-overflow-x-hidden
-        ${type === 'paywall' || type === 'signInPaywall' || type === 'onboarding' ? 'organizer-bg-black/50 organizer-backdrop-blur-sm' : 'organizer-bg-transparent'}
+        ${type === 'paywall' || type === 'funnel' ? 'organizer-bg-black/50 organizer-backdrop-blur-sm' : 'organizer-bg-transparent'}
         ${isTransparentOverlay ? '' : 'organizer-flex organizer-justify-center'}
         ${isTopPositioned ? 'organizer-items-start organizer-pt-[20vh]' : ''}
         ${!isTopPositioned && !isTransparentOverlay ? 'organizer-items-center' : ''}
@@ -132,9 +133,8 @@ const ModalManager: React.FC<ModalManagerProps> = ({ enablePaywallListener = fal
         {type === 'moveChatModal' && <MoveChatModal />}
         {type === 'addToFolder' && <AddToFolderModal />}
         {type === 'paywall' && <PaywallModal />}
-        {type === 'signInPaywall' && <SignInPaywallModal />}
+        {type === 'funnel' && <FunnelModal />}
         {type === 'prompt' && <PromptModal />}
-        {type === 'onboarding' && <OnboardingModal />}
       </div>
     </div>
   );

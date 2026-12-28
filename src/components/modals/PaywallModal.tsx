@@ -41,15 +41,14 @@ const PaywallModal: React.FC = () => {
   const { totalFolderCount, bookmarkCount } = useTierLimits()
   const {
     isPro,
-    isLoading: isSubscriptionLoading,
     trialAvailable,
     startTrial
   } = useSubscription()
   const [isStartingTrial, setIsStartingTrial] = useState(false)
   const [selectedPlanId, setSelectedPlanId] = useState<PlanId>(
-    data?.plan ?? PAYWALL_PRIMARY_PLAN
+    PAYWALL_PRIMARY_PLAN
   )
-  usePaywallTracking("paywall", data?.reason)
+  usePaywallTracking(data?.reason)
 
   const reason = toPaywallReason(data?.reason)
   const headline = selectPaywallHeadline(data?.reason, {
@@ -60,11 +59,7 @@ const PaywallModal: React.FC = () => {
 
   const selectedPlan = findPlan(selectedPlanId)
 
-  // Anonymous users can't start a trial yet: they sign in first and come back.
-  const cameForTrial = reason === "trial_offer"
-  const showTrialCta =
-    !isPro &&
-    (!user || trialAvailable || (cameForTrial && isSubscriptionLoading))
+  const showTrialCta = !isPro && trialAvailable
 
   const plural = (n: number, one: TranslationKey, other: TranslationKey) =>
     t(n === 1 ? one : other, { count: n })
@@ -82,15 +77,6 @@ const PaywallModal: React.FC = () => {
   }
 
   const openCheckout = (plan: SubscriptionPlan) => {
-    // The purchase is linked to the account, so there has to be one.
-    if (!user) {
-      onOpen("signInPaywall", {
-        reason: data?.reason,
-        afterSignIn: "checkout",
-        plan: selectedPlanId
-      })
-      return
-    }
     track("plan_clicked", {
       plan: plan.id === "monthly" ? "monthly" : "lifetime"
     })
@@ -102,19 +88,11 @@ const PaywallModal: React.FC = () => {
   }
 
   const handleStartTrial = async () => {
-    if (!user) {
-      onOpen("signInPaywall", {
-        reason: data?.reason,
-        afterSignIn: "trial_offer"
-      })
-      return
-    }
     setIsStartingTrial(true)
     try {
       const { granted } = await startTrial()
       if (granted) {
-        toast.success(t("trialStarted"))
-        onClose()
+        onOpen("funnel", { step: "done", intent: "trial" })
       } else {
         toast(t("trialAlreadyUsed"))
       }
@@ -189,13 +167,11 @@ const PaywallModal: React.FC = () => {
             <button
               type="button"
               onClick={handleStartTrial}
-              disabled={isStartingTrial || (!!user && isSubscriptionLoading)}
+              disabled={isStartingTrial}
               className="organizer-min-h-[46px] organizer-rounded-xl organizer-bg-primary organizer-px-4 organizer-text-[15px] organizer-font-semibold organizer-text-white organizer-transition-colors hover:organizer-bg-primary-hover disabled:organizer-cursor-not-allowed disabled:organizer-opacity-60">
               {isStartingTrial
                 ? t("startingTrial")
-                : cameForTrial
-                  ? t("startMyTrial")
-                  : t("startFreeTrial", { days: TRIAL_DAYS })}
+                : t("startFreeTrial", { days: TRIAL_DAYS })}
             </button>
             <button
               type="button"
