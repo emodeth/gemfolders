@@ -35,32 +35,35 @@
 
 Stop losing important threads. Gemfolders is a browser extension that brings structure to your Google Gemini workflow with native folders, instant search, and bookmarks — all directly inside Gemini's sidebar.
 
-## 🛠️ What's New in v2.0.7
+## 🛠️ What's New in v2.1.0
 
-- **Google sign-in works again** — Signing in with Google no longer fails with "Failed to authenticate with Google".
-- **No stray scrollbar** — The side panel no longer shows a horizontal scrollbar.
-- **Calmer folder button** — The folder button on a chat uses the same neutral color as the bookmark button, and fills in when the chat is in a folder.
-- **Clearer wording** — Taking a chat out of a folder now says "Remove" instead of "Delete". The chat itself is never deleted.
+- **Prompt library** — Save prompts you reuse and insert them by typing `/` in an empty message box or with `Ctrl+Shift+P`.
+- **Bulk move (Pro)** — Select several chats and move them at once.
+- **7-day Pro trial** — Try every Pro feature free when signed in. No card needed.
+- **Simpler pricing** — Monthly $3.99, or Lifetime $29.99 as a one-time payment.
+- **New languages** — Português (Brasil), Français and 日本語.
+- **Anonymous usage stats** — Feature counts only, never your chats, folder names or prompts. Turn them off in Settings.
 
 ## ✨ Features
 
 - **📁 Custom Folders** — Create, rename, and color-code folders to categorize chats by project, topic, or client.
 - **🔖 Bookmarks** — Pin important conversations for instant one-click access.
 - **🔍 Search** — Instantly find past chats by title or keyword. No more endless scrolling.
+- **📝 Prompts** — Save the prompts you reuse and insert them with `/`.
 - **🖱️ Drag & Drop** — Move chats between folders effortlessly.
 - **⚡ Native Sidebar Integration** — Blends seamlessly into Gemini's interface without disrupting your flow.
 - **🌗 Theme Aware** — Automatically adapts to Gemini's light and dark modes.
-- **🔒 Privacy-Focused** — Without an account, your folders and bookmarks stay local in your browser. We never collect or share your chat content.
-- **🔄 Cloud Sync** — Sign in to back up your folders and bookmarks and use them on any computer.
+- **🔒 Privacy-Focused** — Without an account, your folders, bookmarks and prompts stay local in your browser. We never collect or share your chat content.
+- **🔄 Cloud Sync** — Sign in to back up your folders, bookmarks and prompts and use them on any computer.
 - **📤 Export** — Download your folders, bookmarks, and cached chat info as a JSON file at any time.
 
 ## 💎 Plans
 
-|                                   | Folders   | Bookmarks | Subfolder depth | Cloud sync |
-| --------------------------------- | --------- | --------- | --------------- | ---------- |
-| Without an account                | 5         | 5         | 1 level         | —          |
-| Free account                      | 10        | 10        | 2 levels        | ✓          |
-| Pro (monthly, yearly or lifetime) | Unlimited | Unlimited | Unlimited       | ✓          |
+|                          | Folders   | Bookmarks | Prompts   | Subfolder depth | Bulk move | Cloud sync |
+| ------------------------ | --------- | --------- | --------- | --------------- | --------- | ---------- |
+| Without an account       | 5         | 5         | 3         | 1 level         | —         | —          |
+| Free account             | 10        | 10        | 3         | 2 levels        | —         | ✓          |
+| Pro (monthly or lifetime) | Unlimited | Unlimited | Unlimited | Unlimited       | ✓         | ✓          |
 
 See current pricing at [gemfolders.com](https://www.gemfolders.com).
 
@@ -119,7 +122,7 @@ To set up a local development environment:
    - `AUTH_ENABLED` — shows the Account tab (sign-in and sync)
    - `PAYWALL_ENABLED` — enforces plan limits and shows upgrade prompts
 
-6. **Supabase Edge Functions**
+7. **Supabase Edge Functions**
 
    The functions live in `supabase/functions`. Deploy them with the Supabase CLI:
 

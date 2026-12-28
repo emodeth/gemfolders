@@ -228,13 +228,12 @@ chrome.runtime.onMessageExternal.addListener(
       ;(async () => {
         try {
           // Yearly was retired; old website buttons fall back to lifetime.
-          if (
-            await openCheckout(request.plan === "Monthly" ? "monthly" : "lifetime")
-          ) {
+          const plan = request.plan === "Monthly" ? "monthly" : "lifetime"
+          if (await openCheckout(plan)) {
             sendResponse({ success: true, message: "Redirecting to payment" })
           } else {
             chrome.tabs.create({
-              url: chrome.runtime.getURL("tabs/login-required.html")
+              url: chrome.runtime.getURL(`tabs/login-required.html?plan=${plan}`)
             })
             sendResponse({
               success: false,
