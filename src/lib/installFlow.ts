@@ -11,7 +11,8 @@ import type { Browser } from "./analyticsSchema"
 import { WHATS_NEW_TAB_ENABLED } from "./featureFlags"
 
 export const UNINSTALL_BASE_URL = "https://www.gemfolders.com/uninstall"
-export const WELCOME_PAGE = "tabs/welcome.html"
+// The first-run dialog opens on top of Gemini itself.
+export const GEMINI_URL = "https://gemini.google.com/app"
 export const WHATS_NEW_PAGE = "tabs/whats-new.html"
 
 export interface UninstallUrlParams {
@@ -63,12 +64,12 @@ export async function handleInstalled(
   try {
     await ensureInstallId()
   } catch {
-    // Storage failures must not block the welcome tab.
+    // Storage failures must not block opening Gemini.
   }
 
   if (details.reason === "install") {
     await trackBackground("extension_installed")
-    await chrome.tabs.create({ url: chrome.runtime.getURL(WELCOME_PAGE) })
+    await chrome.tabs.create({ url: GEMINI_URL })
   } else if (details.reason === "update") {
     const major = Number.parseInt(details.previousVersion || "", 10)
     await trackBackground(

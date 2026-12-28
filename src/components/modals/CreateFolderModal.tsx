@@ -28,7 +28,7 @@ const CreateFolderModal: React.FC = () => {
   }, [onClose])
 
   const { onCreate } = useFolder()
-  const { canCreateFolder, showPaywall, showSignInPaywall, isLoggedIn } =
+  const { canCreateFolder, showPaywall } =
     useTierLimits()
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -36,11 +36,7 @@ const CreateFolderModal: React.FC = () => {
     if (!folderName.trim()) return
 
     if (!canCreateFolder()) {
-      if (!isLoggedIn) {
-        showSignInPaywall("folder limit")
-      } else {
-        showPaywall("folder limit")
-      }
+      showPaywall("folder limit")
       return
     }
 

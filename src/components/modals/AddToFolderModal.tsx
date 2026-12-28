@@ -53,7 +53,7 @@ const AddToFolderModal: React.FC = () => {
   const { t } = useI18n();
   const { onClose, data } = useModal();
   const { folders, onAddChatsToFolder, onCreate } = useFolder();
-  const { canCreateFolder, showPaywall, showSignInPaywall, isLoggedIn } = useTierLimits();
+  const { canCreateFolder, showPaywall } = useTierLimits();
   const { chatId, chatTitle, chatUrl } = data || {};
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -101,11 +101,7 @@ const AddToFolderModal: React.FC = () => {
 
   const handleToggleCreateForm = () => {
     if (!canCreateFolder()) {
-      if (!isLoggedIn) {
-        showSignInPaywall("folder limit");
-      } else {
-        showPaywall("folder limit");
-      }
+      showPaywall("folder limit");
       return;
     }
     setShowCreateForm((prev) => !prev);

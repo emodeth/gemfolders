@@ -65,12 +65,12 @@ describe("install flow", () => {
     }
   })
 
-  it("opens the welcome tab once on install and sets the uninstall URL", async () => {
+  it("opens Gemini once on install and sets the uninstall URL", async () => {
     await handleInstalled({ reason: "install" } as chrome.runtime.InstalledDetails)
 
     expect(tabsCreate).toHaveBeenCalledTimes(1)
     expect(tabsCreate).toHaveBeenCalledWith({
-      url: "chrome-extension://abc/tabs/welcome.html"
+      url: "https://gemini.google.com/app"
     })
     expect(store.gf_install_id).toEqual(expect.any(String))
     expect(setUninstallURL).toHaveBeenCalledTimes(1)

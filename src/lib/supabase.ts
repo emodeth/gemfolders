@@ -6,6 +6,8 @@ const storage = new Storage({
   area: "local"
 })
 
+export const SESSION_KEY = "gemfolders-user"
+
 export const supabase = createClient(
   process.env.PLASMO_PUBLIC_SUPABASE_URL,
   process.env.PLASMO_PUBLIC_SUPABASE_KEY,
@@ -26,7 +28,7 @@ export const supabase = createClient(
         },
         removeItem: (key) => storage.remove(key)
       },
-      storageKey: "gemfolders-user",
+      storageKey: SESSION_KEY,
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: true

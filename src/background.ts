@@ -4,6 +4,7 @@ import {
   trackBackground
 } from "~lib/analyticsBackground"
 import { detectBrowser, supportsChromeAuthToken } from "~lib/browser"
+import { ACTIVE_DISCOUNT_CODE } from "~lib/featureFlags"
 import { handleInstalled, refreshUninstallUrl } from "~lib/installFlow"
 import { supabase } from "~lib/supabase"
 import {
@@ -16,6 +17,11 @@ import { buildCheckoutUrl, POLAR_CHECKOUT_LINKS } from "~types/subscription"
 
 export type GoogleAuthMessage = {
   type: "GOOGLE_SIGN_IN"
+}
+
+export type OpenCheckoutMessage = {
+  type: "OPEN_CHECKOUT"
+  plan: "lifetime" | "monthly"
 }
 
 export type GoogleAuthResponse = {
@@ -43,7 +49,13 @@ void refreshUninstallUrl()
 // Sign in With Google
 
 chrome.runtime.onMessage.addListener(
-  (message: GoogleAuthMessage, _sender, sendResponse) => {
+  (message: GoogleAuthMessage | OpenCheckoutMessage, _sender, sendResponse) => {
+    if (message.type === "OPEN_CHECKOUT") {
+      openCheckout(message.plan)
+        .then((opened) => sendResponse({ success: opened }))
+        .catch(() => sendResponse({ success: false }))
+      return true
+    }
     if (message.type === "GOOGLE_SIGN_IN") {
       handleGoogleSignIn()
         .then((result) => {
@@ -56,6 +68,20 @@ chrome.runtime.onMessage.addListener(
     }
   }
 )
+
+/**
+ * Opens the Polar checkout for the signed-in user. Done here because the page
+ * may no longer open tabs once the click is a whole sign-in ago.
+ */
+async function openCheckout(plan: "lifetime" | "monthly"): Promise<boolean> {
+  const { data } = await supabase.auth.getSession()
+  const user = data.session?.user
+  if (!user?.email) return false
+  await chrome.tabs.create({
+    url: buildCheckoutUrl(POLAR_CHECKOUT_LINKS[plan], user, ACTIVE_DISCOUNT_CODE)
+  })
+  return true
+}
 
 async function handleGoogleSignIn(): Promise<GoogleAuthResponse> {
   try {
@@ -201,18 +227,10 @@ chrome.runtime.onMessageExternal.addListener(
     if (request.action === "TRIGGER_PURCHASE") {
       ;(async () => {
         try {
-          const { data: session } = await supabase.auth.getSession()
-          const user = session?.session?.user
-
-          if (user && user.email) {
-            // Yearly was retired; old website buttons fall back to lifetime.
-            const url: string =
-              request.plan === "Monthly"
-                ? POLAR_CHECKOUT_LINKS.monthly
-                : POLAR_CHECKOUT_LINKS.lifetime
-            const checkoutUrl = buildCheckoutUrl(url, user)
-
-            chrome.tabs.create({ url: checkoutUrl })
+          // Yearly was retired; old website buttons fall back to lifetime.
+          if (
+            await openCheckout(request.plan === "Monthly" ? "monthly" : "lifetime")
+          ) {
             sendResponse({ success: true, message: "Redirecting to payment" })
           } else {
             chrome.tabs.create({

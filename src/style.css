@@ -39,6 +39,12 @@
   --shadow-popover: 0 2px 6px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
   --color-danger: #f2b8b5;
   --bg-danger-hover: rgba(242, 184, 181, 0.12);
+
+  /* Funnel dialog */
+  --funnel-text: #c4c7c5;
+  --funnel-accent: #8ab4f8;
+  --funnel-icon: #5a93f0;
+  --funnel-tint: #212c41;
 }
 
 [data-theme="light"] {
@@ -74,6 +80,11 @@
   --shadow-popover: 0 1px 3px rgba(0, 0, 0, 0.12), 0 6px 20px rgba(0, 0, 0, 0.12);
   --color-danger: #b3261e;
   --bg-danger-hover: rgba(179, 38, 30, 0.08);
+
+  --funnel-text: #444746;
+  --funnel-accent: #0b57d0;
+  --funnel-icon: #1a73e8;
+  --funnel-tint: #d9e7fd;
 }
 
 #plasmo-shadow-container {
@@ -205,6 +216,34 @@
 
 .organizer-scrollbar-gutter-stable {
   scrollbar-gutter: stable;
+}
+
+@keyframes funnel-step {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.gemfolders-funnel-step {
+  animation: funnel-step 0.25s ease-out;
+}
+
+/* Laptops with little room below the browser bars: drop the logo, not the
+   layout, so the dialog still fits without scrolling. */
+@media (max-height: 640px) {
+  .gemfolders-funnel-head {
+    height: 88px;
+  }
+  .gemfolders-funnel-head img {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gemfolders-funnel-step {
+    animation: none;
+  }
 }
 
 /* react-arborist sets inline overflow on its inner scroller. Scoped to the

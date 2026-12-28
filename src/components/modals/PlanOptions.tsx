@@ -27,16 +27,18 @@ const OPTIONS: { id: PlanId; name: TranslationKey; subtitle: TranslationKey }[] 
   { id: "monthly", name: "planMonthly", subtitle: "monthlySubtitle" }
 ]
 
-/** Lifetime / Monthly choice, shared by the paywall and the welcome page. */
+/** Lifetime / Monthly choice, shared by the paywall and the funnel dialog. */
 export const PlanOptions: React.FC<{
   t: Translate
   value: PlanId
   onChange: (id: PlanId) => void
-}> = ({ t, value, onChange }) => (
+  /** Stretches the cards over the height of the parent. */
+  fill?: boolean
+}> = ({ t, value, onChange, fill = false }) => (
   <div
     role="radiogroup"
     aria-label={t("choosePlan")}
-    className="organizer-flex organizer-flex-col organizer-gap-2.5">
+    className={`organizer-flex organizer-flex-col organizer-gap-2.5 ${fill ? "organizer-h-full" : ""}`}>
     {OPTIONS.map(({ id, name, subtitle }) => {
       const selected = id === value
       return (
@@ -44,6 +46,8 @@ export const PlanOptions: React.FC<{
           key={id}
           style={selected ? { backgroundColor: primaryTint(10) } : undefined}
           className={`organizer-flex organizer-cursor-pointer organizer-items-center organizer-gap-3 organizer-rounded-xl organizer-transition-colors ${
+            fill ? "organizer-flex-1" : ""
+          } ${
             selected
               ? "organizer-border-2 organizer-border-[var(--color-primary)] organizer-px-[15px] organizer-py-[13px]"
               : "organizer-border organizer-border-border-default organizer-px-4 organizer-py-3.5 hover:organizer-bg-bg-surface-hover"
@@ -104,7 +108,7 @@ const CORE_BENEFITS: TranslationKey[] = [
   "benefitSync"
 ]
 
-/** What Pro includes, shared by the paywall and the welcome page. */
+/** What Pro includes. */
 export const ProBenefits: React.FC<{
   t: Translate
   features: readonly { id: ProFeatureId; status: string }[]

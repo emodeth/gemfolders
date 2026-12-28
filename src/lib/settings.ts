@@ -107,7 +107,7 @@ export const getLanguageFromLocale = (
 ): SupportedLanguage | undefined => normalizeLanguage(locale)
 
 /**
- * Language for extension pages outside Gemini (welcome, what's new): the
+ * Language for extension pages outside Gemini (options, what's new): the
  * stored choice if the user picked one, otherwise the browser language.
  */
 export const resolvePageLanguage = (

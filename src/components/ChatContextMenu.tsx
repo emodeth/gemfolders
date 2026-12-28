@@ -28,7 +28,7 @@ const ChatContextMenu: React.FC = () => {
 
   const { isBookmarked, toggleBookmark } = useBookmark();
   const { folders } = useFolder();
-  const { canBookmark, showPaywall, showSignInPaywall, isLoggedIn } = useTierLimits();
+  const { canBookmark, showPaywall } = useTierLimits();
 
   const menuRef = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState({ top: 0, left: 0 });
@@ -48,11 +48,7 @@ const ChatContextMenu: React.FC = () => {
       {
         canAdd: canBookmark,
         onLimitReached: () => {
-          if (!isLoggedIn) {
-            showSignInPaywall("bookmark limit");
-          } else {
-            showPaywall("bookmark limit");
-          }
+          showPaywall("bookmark limit");
         },
       }
     );

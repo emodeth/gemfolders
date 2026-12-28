@@ -49,13 +49,17 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({
 }) => {
   const { user } = useAuth()
   const [userAccess, setUserAccess] = useState<UserAccess | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
+  const [isFetching, setIsLoading] = useState(true)
+  // Right after sign-in the previous (empty) access is still in state.
+  const [loadedFor, setLoadedFor] = useState<string | null>(null)
+  const isLoading = isFetching || loadedFor !== (user?.id ?? null)
   const userAccessRef = useRef<UserAccess | null>(null)
   userAccessRef.current = userAccess
 
   const fetchUserAccess = useCallback(async () => {
     if (!user?.id) {
       setUserAccess(null)
+      setLoadedFor(null)
       setIsLoading(false)
       return
     }
@@ -79,6 +83,7 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({
     } catch (err) {
       console.error("Error fetching subscription:", err)
     } finally {
+      setLoadedFor(user.id)
       setIsLoading(false)
     }
   }, [user?.id])

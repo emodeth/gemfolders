@@ -95,8 +95,4 @@ describe("translate", () => {
       ja.folders = saved
     }
   })
-
-  it("keeps intentionally empty translations", () => {
-    expect(translate("tr", "signInUpgradePrefix")).toBe("")
-  })
 })
