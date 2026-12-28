@@ -259,7 +259,7 @@ const FunnelModal: React.FC = () => {
   }
 
   const free = (
-    <button type="button" data-funnel="free" className={GHOST} onClick={leave}>
+    <button type="button" data-funnel="free" className={LINK} onClick={leave}>
       {t(user || step === "limit" ? "funnelNotNow" : "funnelNoAccount")}
     </button>
   )
@@ -267,7 +267,7 @@ const FunnelModal: React.FC = () => {
     <button
       type="button"
       data-funnel="plans"
-      className={LINK}
+      className={GHOST}
       onClick={() => {
         markSeen()
         go("plans")
@@ -341,7 +341,8 @@ const FunnelModal: React.FC = () => {
       sub: string
       body: React.ReactNode
       primary: React.ReactNode
-      ghost?: React.ReactNode
+      second?: React.ReactNode
+      /** Replaces the small way out at the bottom. */
       last?: React.ReactNode
     }
   > = {
@@ -359,14 +360,14 @@ const FunnelModal: React.FC = () => {
         markSeen()
         go("offer")
       }),
-      last: seePlans
+      second: seePlans
     },
     offer: {
       title: t("funnelOfferTitle", { days: TRIAL_DAYS }),
       sub: t("funnelOfferSub"),
       body: table,
       primary: primary(t(busy ? "startingTrial" : "funnelStartTrial"), chooseTrial),
-      last: seePlans
+      second: seePlans
     },
     limit: {
       title: limitTitle(t, reason, limits),
@@ -376,7 +377,7 @@ const FunnelModal: React.FC = () => {
         t(busy ? "startingTrial" : "startFreeTrial", { days: TRIAL_DAYS }),
         chooseTrial
       ),
-      last: seePlans
+      second: seePlans
     },
     signIn: {
       title: t(buying ? "funnelSignInBuy" : "funnelSignInTrial"),
@@ -409,11 +410,11 @@ const FunnelModal: React.FC = () => {
           {t(busy ? "signingIn" : "funnelGoogle")}
         </button>
       ),
-      last: (
+      second: (
         <button
           type="button"
           data-funnel="email"
-          className={LINK}
+          className={GHOST}
           onClick={() => go("email")}>
           {t("funnelUseEmail")}
         </button>
@@ -459,6 +460,17 @@ const FunnelModal: React.FC = () => {
           className={PRIMARY}>
           {t(busy ? "sending" : "funnelSendLink")}
         </button>
+      ),
+      second: (
+        <button
+          type="button"
+          data-funnel="google"
+          disabled={busy}
+          className={GHOST}
+          onClick={continueWithGoogle}>
+          <GoogleIcon size={18} />
+          {t("funnelGoogle")}
+        </button>
       )
     },
     sent: {
@@ -472,11 +484,11 @@ const FunnelModal: React.FC = () => {
         </>
       ),
       primary: primary(t(busy ? "signingIn" : "funnelClickedLink"), checkSession),
-      last: (
+      second: (
         <button
           type="button"
           disabled={busy}
-          className={LINK}
+          className={GHOST}
           onClick={() => void sendLink()}>
           {t("funnelResend")}
         </button>
@@ -487,9 +499,9 @@ const FunnelModal: React.FC = () => {
       sub: t("funnelPlansSub"),
       body: <PlanOptions t={t} value={planId} onChange={setPlanId} fill />,
       primary: primary(buyPlanLabel(t, planId), buy),
-      last:
+      second:
         !user || trialAvailable ? (
-          <button type="button" data-funnel="trial" className={LINK} onClick={chooseTrial}>
+          <button type="button" data-funnel="trial" className={GHOST} onClick={chooseTrial}>
             {t("funnelTrialFirst", { days: TRIAL_DAYS })}
           </button>
         ) : undefined
@@ -498,7 +510,8 @@ const FunnelModal: React.FC = () => {
       title: t("funnelPayingTitle"),
       sub: t("funnelPayingSub"),
       body: paySteps,
-      primary: primary(t("funnelPayAgain"), buy)
+      primary: primary(t("funnelPayAgain"), buy),
+      second: seePlans
     },
     done: {
       title: t(already ? "funnelAlreadyTitle" : buying ? "funnelProOpen" : "funnelTrialOn"),
@@ -523,12 +536,12 @@ const FunnelModal: React.FC = () => {
         )
         if (!handled) onOpen("createFolder", { anchorRect })
       }),
-      ghost: (
+      second: (
         <button type="button" data-funnel="free" className={GHOST} onClick={close}>
           {t("funnelToGemini")}
         </button>
       ),
-      last: already ? undefined : note(buying ? "funnelReceipt" : "funnelNoCharge")
+      last: already ? null : note(buying ? "funnelReceipt" : "funnelNoCharge")
     }
   }
   const view = views[step]
@@ -594,8 +607,10 @@ const FunnelModal: React.FC = () => {
         data-slot="foot"
         className="organizer-flex organizer-h-[154px] organizer-shrink-0 organizer-flex-col organizer-items-center organizer-gap-2">
         {view.primary}
-        {view.ghost ?? free}
-        {view.last}
+        {view.second}
+        <div data-slot="last" className="organizer-mt-auto organizer-h-11">
+          {view.last === undefined ? free : view.last}
+        </div>
       </div>
     </div>
   )
