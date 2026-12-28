@@ -6,11 +6,13 @@ import { useChat } from "../context/ChatContext";
 import { useBulkSelection } from "./BulkActionBar";
 import { isMultiSelectClick } from "../lib/bulkActions";
 import { BULK_ACTIONS_ENABLED } from "../lib/featureFlags";
+import { useI18n } from "../lib/i18n";
 
 const Node = ({ node, style, dragHandle, dragWidth = 260 }: any) => {
   const { openContextMenu } = useFolder();
   const { openChatContextMenu } = useChat();
   const bulk = useBulkSelection();
+  const { t } = useI18n();
   const isBulkSelected = BULK_ACTIONS_ENABLED && bulk.active && node.isSelected;
 
   useEffect(() => {
@@ -65,7 +67,7 @@ const Node = ({ node, style, dragHandle, dragWidth = 260 }: any) => {
         >
           <span className="organizer-truncate organizer-min-w-0">{node.data.name}</span>
           {hasChildren ? (
-            <span className="organizer-text-xs organizer-shrink-0 organizer-ml-2">{node.data.children.length} {node.data.children.length === 1 ? "item" : "items"}</span>
+            <span className="organizer-text-xs organizer-shrink-0 organizer-ml-2">{node.data.children.length} {t(node.data.children.length === 1 ? "item" : "items")}</span>
           ) : null}
         </div>
       </>

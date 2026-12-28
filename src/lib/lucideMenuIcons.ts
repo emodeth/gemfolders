@@ -1,3 +1,5 @@
+import { translate, type Language } from "./i18n"
+
 export const MENU_ICON_SIZE = 16
 export const MENU_ICON_STROKE = 1.25
 
@@ -34,7 +36,12 @@ export const getFolderMenuIconSvg = (inFolder: boolean): string =>
 
 export const FOLDER_PLUS_MENU_ICON_SVG = createLucideSvg(FOLDER_PLUS_PATHS)
 
-export const getBookmarkMenuLabel = (bookmarked: boolean): string =>
-  bookmarked ? "Remove Bookmark" : "Bookmark"
+export const getBookmarkMenuLabel = (
+  bookmarked: boolean,
+  language: Language = "en"
+): string => translate(language, bookmarked ? "removeBookmark" : "bookmark")
 
-export const ADD_TO_FOLDER_MENU_LABEL = "Add to folder"
+export const getFolderMenuLabel = (
+  inFolder: boolean,
+  language: Language = "en"
+): string => translate(language, inFolder ? "manageFolders" : "addToFolder")

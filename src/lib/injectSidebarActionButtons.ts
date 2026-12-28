@@ -14,11 +14,12 @@ import {
   watchDomAnchor
 } from "./geminiDom"
 import {
-  ADD_TO_FOLDER_MENU_LABEL,
   getBookmarkMenuIconSvg,
   getBookmarkMenuLabel,
-  getFolderMenuIconSvg
+  getFolderMenuIconSvg,
+  getFolderMenuLabel
 } from "./lucideMenuIcons"
+import { translate } from "./i18n"
 import { DEFAULT_SETTINGS, getSettings, type Settings } from "./settings"
 import {
   addBookmark,
@@ -302,7 +303,7 @@ const injectStyles = () => {
 
 const refreshBookmarkButton = (button: HTMLButtonElement, chatId: string) => {
   const bookmarked = isBookmarked(chatId)
-  const label = getBookmarkMenuLabel(bookmarked)
+  const label = getBookmarkMenuLabel(bookmarked, settingsCache.language)
   button.innerHTML = getBookmarkMenuIconSvg(bookmarked)
   button.title = label
   button.setAttribute("aria-label", label)
@@ -312,7 +313,7 @@ const refreshBookmarkButton = (button: HTMLButtonElement, chatId: string) => {
 
 const refreshFolderButton = (button: HTMLButtonElement, chatId: string) => {
   const inFolder = isChatInAnyFolder(foldersCache, chatId)
-  const label = inFolder ? "Manage folders" : ADD_TO_FOLDER_MENU_LABEL
+  const label = getFolderMenuLabel(inFolder, settingsCache.language)
   button.innerHTML = getFolderMenuIconSvg(inFolder)
   button.title = label
   button.setAttribute("aria-label", label)
@@ -664,7 +665,7 @@ const injectButtonsIntoConversation = (conversationElement: Element) => {
   wrapper.className = ACTIONS_WRAPPER_CLASS
   wrapper.dataset.chatId = chatId
   wrapper.setAttribute("role", "group")
-  wrapper.setAttribute("aria-label", "Chat organization actions")
+  wrapper.setAttribute("aria-label", translate(settingsCache.language, "chatActions"))
 
   // DOM order matches the visual slots: folder on the left, bookmark right.
   if (!settingsCache.hideAddToFolderFromSidebar) {
@@ -838,9 +839,11 @@ export const setupSidebarActionButtons = async () => {
       refreshAllButtons()
     }
     if (changes["gemfolders-organizer-settings"]) {
-      settingsCache =
-        changes["gemfolders-organizer-settings"].newValue || DEFAULT_SETTINGS
-      rebuildInlineButtons()
+      // Through getSettings so the language is resolved, not read raw.
+      getSettings().then((next) => {
+        settingsCache = next
+        rebuildInlineButtons()
+      })
     }
   })
 

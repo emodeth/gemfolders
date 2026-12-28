@@ -56,7 +56,7 @@ const AddChatModal: React.FC = () => {
       } catch (error) {
         console.error("Failed to load chats:", error);
         if (!cancelled) {
-          toast.error("Failed to load chats");
+          toast.error(t("chatsLoadFailed"));
         }
       } finally {
         if (!cancelled) {
@@ -79,10 +79,10 @@ const AddChatModal: React.FC = () => {
         setLoadState((prev) => ({ ...prev, progress: loaded }));
       });
       setChats(allChats);
-      toast.success(`Loaded ${allChats.length} chats`);
+      toast.success(t("chatsLoaded", { count: allChats.length }));
     } catch (error) {
       console.error("Failed to load more chats:", error);
-      toast.error("Failed to load chats");
+      toast.error(t("chatsLoadFailed"));
     } finally {
       setLoadState((prev) => ({ ...prev, isLoadingMore: false }));
     }
@@ -109,7 +109,7 @@ const AddChatModal: React.FC = () => {
       .filter((chat): chat is ChatToAdd => chat !== null);
 
     await onAddChatsToFolder(folderId, chatsToAdd);
-    toast.success(`${chatsToAdd.length} chat${chatsToAdd.length === 1 ? '' : 's'} added to folder`);
+    toast.success(t("chatsAddedToFolder", { count: chatsToAdd.length }));
     onClose();
   };
 

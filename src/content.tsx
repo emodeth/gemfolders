@@ -24,6 +24,8 @@ import {
 } from "~lib/injectSidebarActionButtons"
 import { setupFolderWidgetInjection } from "~lib/injectFolderWidget"
 import { getSettings } from "~lib/settings"
+import { translate } from "~lib/i18n"
+import { rememberPanelOpen, wasPanelOpen } from "~lib/panelState"
 import { setupDeleteHandler } from "~lib/deleteHandler"
 import { setupRenameHandler } from "~lib/renameHandler"
 
@@ -61,7 +63,9 @@ export const getStyle = (): HTMLStyleElement => {
 }
 
 const PlasmoOverlay = () => {
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+  const [isSidebarOpen, setIsSidebarOpen] = useState(wasPanelOpen)
+
+  useEffect(() => rememberPanelOpen(isSidebarOpen), [isSidebarOpen])
 
   useEffect(() => {
     getSettings().then((settings) => {
@@ -118,12 +122,14 @@ const PlasmoOverlay = () => {
   }, [])
 
   useEffect(() => {
-    const handleBookmarkChange = (event: CustomEvent) => {
+    const handleBookmarkChange = async (event: CustomEvent) => {
       const { action } = event.detail
+      if (action !== "added" && action !== "removed") return
+      const { language } = await getSettings()
       if (action === "added") {
-        toast.success("Chat bookmarked")
-      } else if (action === "removed") {
-        toast.success("Bookmark removed")
+        toast.success(translate(language, "chatBookmarked"))
+      } else {
+        toast.success(translate(language, "bookmarkRemoved"))
       }
     }
 

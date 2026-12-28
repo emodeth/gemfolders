@@ -91,11 +91,11 @@ const AddToFolderModal: React.FC = () => {
         url: chatUrl || `https://gemini.google.com/app/${chatId}`
       }]);
       const targetFolder = allFlatFolders.find(f => f.id === folderId);
-      toast.success(`Added to "${truncateText(targetFolder?.name || 'folder')}"`);
+      toast.success(t("addedToFolder", { name: truncateText(targetFolder?.name || "") }));
       onClose();
     } catch (error) {
       console.error("Failed to add chat to folder:", error);
-      toast.error("Failed to add to folder");
+      toast.error(t("addToFolderFailed"));
     }
   };
 
@@ -122,7 +122,7 @@ const AddToFolderModal: React.FC = () => {
       parentId: null,
       index: 0,
     });
-    toast.success(`Folder "${truncateText(folderName)}" created`);
+    toast.success(t("folderCreated", { name: truncateText(folderName) }));
     setShowCreateForm(false);
     setFolderName("");
   };
