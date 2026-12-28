@@ -1,4 +1,4 @@
-import React, { useLayoutEffect, useRef, useState } from "react"
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react"
 import toast from "react-hot-toast"
 
 import { truncateText } from "~lib/utils"
@@ -26,6 +26,7 @@ const AddSubfolderModal: React.FC = () => {
   const [position, setPosition] = useState({ top: 0, left: 0 })
   const [isPositioned, setIsPositioned] = useState(false)
   const modalRef = useRef<HTMLDivElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
 
   const { buttonRect, parentId } = data || {}
 
@@ -54,6 +55,11 @@ const AddSubfolderModal: React.FC = () => {
       setIsPositioned(true)
     }
   }, [buttonRect])
+
+  // Not autoFocus: the popover mounts hidden, and hidden inputs can't take focus.
+  useEffect(() => {
+    if (isPositioned) inputRef.current?.focus()
+  }, [isPositioned])
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -106,6 +112,7 @@ const AddSubfolderModal: React.FC = () => {
       onMouseDown={(e) => e.stopPropagation()}>
       <form onSubmit={handleSubmit}>
         <Input
+          ref={inputRef}
           type="text"
           placeholder={t("newFolder")}
           value={folderName}
@@ -113,7 +120,6 @@ const AddSubfolderModal: React.FC = () => {
           variant="ghost"
           size="sm"
           className="organizer-mb-2"
-          autoFocus
         />
         <Button
           type="submit"

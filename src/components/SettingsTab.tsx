@@ -124,10 +124,12 @@ const SettingsTab: React.FC = () => {
                 <Tooltip key={option.value} text={option.label} position="top">
                   <button
                     onClick={() => setTheme(option.value)}
+                    aria-label={option.label}
+                    aria-pressed={isSelected}
                     className={cn(
                       "organizer-p-1.5 organizer-rounded-md organizer-transition-all",
                       isSelected
-                        ? "organizer-bg-bg-surface organizer-text-text-primary organizer-shadow-sm"
+                        ? "organizer-bg-primary organizer-text-white"
                         : "organizer-text-text-muted hover:organizer-text-text-primary"
                     )}
                   >
