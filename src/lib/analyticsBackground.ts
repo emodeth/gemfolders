@@ -21,6 +21,7 @@ export const INSTALLED_AT_KEY = "gf_installed_at"
 const TIER_KEY = "gf_analytics_tier"
 const IDENTIFIED_KEY = "gf_analytics_identified_user"
 const QUEUE_KEY = "gf_analytics_queue"
+const DAILY_KEY = "gf_analytics_daily"
 
 const MAX_BATCH = 10
 const FLUSH_INTERVAL_MS = 30_000
@@ -152,12 +153,45 @@ async function enqueue(event: string, properties: Record<string, unknown>) {
   }
 }
 
+// These fire on every Gemini page load, so each one is sent at most once per
+// day (per version, and per component for layout breakage).
+const DAILY_EVENTS: readonly AnalyticsEvent[] = [
+  "extension_active",
+  "dom_injection_failed"
+]
+
+let daily: { date: string; sent: Set<string> } | null = null
+
+async function claimDaily(event: AnalyticsEvent, props: SafeProps) {
+  if (!DAILY_EVENTS.includes(event)) return true
+  const version = chrome.runtime.getManifest().version
+  const key = [event, version, props.component, props.selector_key]
+    .filter(Boolean)
+    .join(":")
+  if (!daily) {
+    const stored = (await local<{ date: string; sent: string[] }>([DAILY_KEY]))[
+      DAILY_KEY
+    ]
+    // Another event may have loaded it while this one was waiting.
+    daily ??= { date: stored?.date ?? "", sent: new Set(stored?.sent ?? []) }
+  }
+  const today = new Date().toISOString().slice(0, 10)
+  if (daily.date !== today) daily = { date: today, sent: new Set() }
+  if (daily.sent.has(key)) return false
+  daily.sent.add(key)
+  await chrome.storage.local.set({
+    [DAILY_KEY]: { date: daily.date, sent: [...daily.sent] }
+  })
+  return true
+}
+
 export async function trackBackground(
   event: AnalyticsEvent,
   props?: SafeProps
 ): Promise<void> {
   try {
     if (!isAnalyticsEvent(event) || !(await isEnabled())) return
+    if (!(await claimDaily(event, sanitizeProps(props)))) return
     const distinctId = await ensureInstallId()
     await enqueue(event, {
       ...(await superProperties()),

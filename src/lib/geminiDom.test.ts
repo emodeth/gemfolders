@@ -131,13 +131,21 @@ describe("DOM breakage alarm", () => {
     </side-navigation>
   `
 
+  let sidebarWidth = 288
+
   beforeEach(() => {
     jest.useFakeTimers()
     trackMock.mockClear()
+    sidebarWidth = 288
+    jest
+      .spyOn(Element.prototype, "getBoundingClientRect")
+      .mockImplementation(() => ({ width: sidebarWidth, height: 800 }) as DOMRect)
     resetDomInjectionReports()
   })
 
   afterEach(() => {
+    jest.restoreAllMocks()
+    window.history.replaceState(null, "", "/")
     jest.useRealTimers()
     document.body.replaceChildren()
   })
@@ -157,9 +165,18 @@ describe("DOM breakage alarm", () => {
     expect(failureEvents()).toEqual([
       [
         "dom_injection_failed",
-        { component: "folder_widget", selector_key: "SIDE_NAV" }
+        { component: "folder_widget", selector_key: "SIDE_NAV", gemini_ui: "classic" }
       ]
     ])
+  })
+
+  it("still reports the rewritten Gemini page, and names it", () => {
+    document.body.innerHTML = `<div id="gemini-full-app-root"><nav></nav></div>`
+
+    watchDomAnchor("folder_widget", probeFolderWidgetAnchor)
+    jest.advanceTimersByTime(DOM_ANCHOR_TIMEOUT_MS)
+
+    expect(failureEvents()[0]?.[1]).toMatchObject({ gemini_ui: "new" })
   })
 
   it("does not report before the timeout has elapsed", () => {
@@ -180,9 +197,52 @@ describe("DOM breakage alarm", () => {
     expect(failureEvents()).toEqual([
       [
         "dom_injection_failed",
-        { component: "conversation_list", selector_key: "CONVERSATIONS_LIST" }
+        { component: "conversation_list", selector_key: "CONVERSATIONS_LIST", gemini_ui: "classic" }
       ]
     ])
+  })
+
+  it("stays quiet in a narrow window, where the sidebar may not exist", () => {
+    jest.replaceProperty(window, "innerWidth", 620)
+    document.body.innerHTML = `<div></div>`
+
+    watchDomAnchor("folder_widget", probeFolderWidgetAnchor)
+    watchDomAnchor("conversation_list", probeConversationListAnchor)
+    jest.advanceTimersByTime(DOM_ANCHOR_TIMEOUT_MS * 2)
+
+    expect(failureEvents()).toHaveLength(0)
+  })
+
+  it("stays quiet while the sidebar is closed", () => {
+    document.body.innerHTML = `<side-navigation-content></side-navigation-content>`
+    sidebarWidth = 0
+
+    watchDomAnchor("folder_widget", probeFolderWidgetAnchor)
+    watchDomAnchor("conversation_list", probeConversationListAnchor)
+    jest.advanceTimersByTime(DOM_ANCHOR_TIMEOUT_MS * 2)
+
+    expect(failureEvents()).toHaveLength(0)
+  })
+
+  it("stays quiet on shared chats, which have no chat list", () => {
+    window.history.replaceState(null, "", "/share/abc123")
+    document.body.innerHTML = `<side-navigation-v2></side-navigation-v2>`
+
+    watchDomAnchor("folder_widget", probeFolderWidgetAnchor)
+    watchDomAnchor("conversation_list", probeConversationListAnchor)
+    jest.advanceTimersByTime(DOM_ANCHOR_TIMEOUT_MS * 2)
+
+    expect(failureEvents()).toHaveLength(0)
+  })
+
+  it("stays quiet in a background tab", () => {
+    jest.spyOn(document, "visibilityState", "get").mockReturnValue("hidden")
+    document.body.innerHTML = `<div></div>`
+
+    watchDomAnchor("folder_widget", probeFolderWidgetAnchor)
+    jest.advanceTimersByTime(DOM_ANCHOR_TIMEOUT_MS * 2)
+
+    expect(failureEvents()).toHaveLength(0)
   })
 
   it("sends nothing when the anchor is present", () => {
@@ -221,7 +281,7 @@ describe("DOM breakage alarm", () => {
     expect(failureEvents()).toEqual([
       [
         "dom_injection_failed",
-        { component: "sidebar_actions", selector_key: "CHAT_ACTIONS_MENU" }
+        { component: "sidebar_actions", selector_key: "CHAT_ACTIONS_MENU", gemini_ui: "classic" }
       ]
     ])
     expect(JSON.stringify(trackMock.mock.calls)).not.toContain("Private title")

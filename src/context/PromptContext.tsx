@@ -10,6 +10,7 @@ import React, {
 } from "react"
 import { v4 as uuidv4 } from "uuid"
 
+import { track } from "../lib/analytics"
 import { pullPrompts, pushPrompts, shouldPullFromCloud } from "../lib/cloudStorage"
 import {
   getPrompts,
@@ -115,6 +116,7 @@ export const PromptProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     async (input: PromptInput) => {
       const next = addPrompt(promptsRef.current, input, uuidv4())
       await persist(next)
+      track("prompt_saved", { total_prompts: next.length })
       return next[0]
     },
     [persist]

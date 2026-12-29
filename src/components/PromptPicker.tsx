@@ -9,6 +9,7 @@ import {
   watchDomAnchor
 } from "~lib/geminiDom"
 import { useI18n } from "~lib/i18n"
+import { track } from "~lib/analytics"
 import { captureSelection, insertTextIntoPromptBox } from "~lib/promptInsert"
 import {
   isPromptPickerShortcut,
@@ -207,7 +208,10 @@ const PromptPicker: React.FC = () => {
       if (!prompt || !state) return
       const target = state.target?.isConnected ? state.target : findPromptInput()
       setState(null)
-      if (target) insertTextIntoPromptBox(target, prompt.text, state.range)
+      if (target) {
+        insertTextIntoPromptBox(target, prompt.text, state.range)
+        track("prompt_inserted")
+      }
     },
     [state]
   )

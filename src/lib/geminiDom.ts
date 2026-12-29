@@ -698,6 +698,10 @@ export type DomAnchorProbe = () => DomSelectorKey | null
 
 const reportedComponents = new Set<DomComponent>()
 
+/** Which Gemini page this is: the rewritten one mounts under its own root. */
+export const getGeminiUi = (): "classic" | "new" =>
+  document.getElementById("gemini-full-app-root") ? "new" : "classic"
+
 /** Reports a missing anchor at most once per component per page session. */
 export const reportDomInjectionFailure = (
   component: DomComponent,
@@ -707,7 +711,11 @@ export const reportDomInjectionFailure = (
   reportedComponents.add(component)
 
   try {
-    track("dom_injection_failed", { component, selector_key: selectorKey })
+    track("dom_injection_failed", {
+      component,
+      selector_key: selectorKey,
+      gemini_ui: getGeminiUi()
+    })
   } catch {
     // Analytics must never break the page.
   }
@@ -735,6 +743,26 @@ const runProbe = (probe: DomAnchorProbe): DomSelectorKey | null | undefined => {
     // A probe that throws tells us nothing; never let it crash a watcher.
     return undefined
   }
+}
+
+// Below this width Gemini uses its mobile layout, where the chat list only
+// exists while the menu is open (measured 2026-12-29).
+const DESKTOP_LAYOUT_MIN_WIDTH = 960
+
+// Shared chats open as a bare page without the chat list.
+const PAGE_WITHOUT_CHAT_LIST = /^\/share(?:\/|$)/
+
+/**
+ * True when a missing anchor says nothing about Gemini's markup: the tab is in
+ * the background, the page has no chat list, or the sidebar is closed.
+ */
+const isAnchorNotExpected = (missing: DomSelectorKey): boolean => {
+  if (document.visibilityState === "hidden") return true
+  if (missing !== "CONVERSATIONS_LIST" && missing !== "SIDE_NAV") return false
+  if (PAGE_WITHOUT_CHAT_LIST.test(globalThis.location?.pathname ?? "")) return true
+  if (globalThis.innerWidth < DESKTOP_LAYOUT_MIN_WIDTH) return true
+  const sidebar = getSidebarRoot()
+  return sidebar !== null && sidebar.getBoundingClientRect().width === 0
 }
 
 const whenAppLoaded = (callback: () => void): (() => void) => {
@@ -785,7 +813,9 @@ export const watchDomAnchor = (
     timeout = setTimeout(() => {
       const missing = runProbe(probe)
       stop()
-      if (missing) reportDomInjectionFailure(component, missing)
+      if (missing && !isAnchorNotExpected(missing)) {
+        reportDomInjectionFailure(component, missing)
+      }
     }, timeoutMs)
   }
 
