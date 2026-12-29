@@ -59,7 +59,7 @@ export const panelPosition = (rect: DOMRect | null): React.CSSProperties => {
       maxHeight: Math.min(PANEL_MAX_HEIGHT, viewportH - top - 2 * PANEL_GAP)
     }
   }
-  const width = Math.max(320, Math.min(rect.width, 640, viewportW - 32))
+  const width = Math.max(320, Math.min(rect.width, 760, viewportW - 32))
   const left = Math.max(16, Math.min(rect.left, viewportW - width - 16))
   // Above the prompt box when it fits there, else on the side with more room,
   // and never taller than that side.
@@ -351,7 +351,8 @@ const PromptPicker: React.FC = () => {
       trigger,
       target,
       range: captureSelection(target),
-      rect: target?.getBoundingClientRect() ?? null
+      // The whole box Gemini draws, not just the text field inside it.
+      rect: (target?.closest("fieldset, form") ?? target)?.getBoundingClientRect() ?? null
     })
   }, [])
 
