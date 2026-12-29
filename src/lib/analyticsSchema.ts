@@ -74,6 +74,7 @@ export type AnalyticsEvent =
   | "extension_updated"
   | "extension_active"
   | "welcome_page_viewed"
+  | "whats_new_viewed"
   | "onboarding_completed"
   | "folder_created"
   | "first_folder_created"
@@ -98,6 +99,7 @@ export const ANALYTICS_EVENTS: readonly AnalyticsEvent[] = [
   "extension_updated",
   "extension_active",
   "welcome_page_viewed",
+  "whats_new_viewed",
   "onboarding_completed",
   "folder_created",
   "first_folder_created",
