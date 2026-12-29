@@ -8,100 +8,95 @@ const extractChatId = (jslog: string | null): string | null => {
   return match ? match[1] : null
 }
 
-// The rewritten page's confirm button does not say which chat it deletes, so
-// remember the chats when "Delete" is chosen: the one whose menu is open or,
-// while selecting several chats, the selected rows.
-let menuChatId: string | null = null
-let chatsToDelete: string[] = []
+// The rewritten page's confirm button does not say which chat it deletes. The
+// chat is read from the menu that is open when "Delete" is chosen, and dropped
+// as soon as anything but the confirm button is used. If the chat is not
+// certain, nothing is removed: a leftover entry is better than a lost one.
+let pendingChatId: string | null = null
 
-const rememberChatsToDelete = (target: HTMLElement) => {
-  const menuButton = target.closest(
-    '[data-test-id="actions-menu-button"], [data-test-id="conversation-actions-menu-icon-button"]'
+/** How long a chat has to stay gone; Gemini puts it back if deleting fails. */
+export const DELETE_SETTLE_MS = 5000
+
+const getOpenMenuChatId = (): string | null => {
+  const open = document.querySelectorAll(
+    '[aria-haspopup="menu"][aria-expanded="true"]'
   )
-  if (menuButton) {
-    menuChatId = extractRowChatId(getConversationRow(menuButton) ?? menuButton)
-    chatsToDelete = []
-    return
-  }
-
-  const deleteButton = target.closest('[data-test-id="delete-button"]')
-  if (deleteButton) {
-    chatsToDelete =
-      deleteButton.closest('[role="menu"]') && menuChatId ? [menuChatId] : []
-    return
-  }
-
-  if (target.closest('[data-test-id="cancel-button"]')) chatsToDelete = []
+  if (open.length !== 1) return null
+  return extractRowChatId(getConversationRow(open[0]) ?? open[0])
 }
 
-const getSelectedChatIds = (): string[] =>
-  Array.from(
-    document.querySelectorAll(
-      '[data-test-id="conversation"] [aria-pressed="true"][data-conversation-id]'
-    )
+const isChatListed = (chatId: string): boolean =>
+  Array.from(document.querySelectorAll("[data-conversation-id]")).some(
+    (element) =>
+      element.closest('[data-test-id="conversation"]') !== null &&
+      extractRowChatId(element) === chatId
   )
-    .map((row) => extractRowChatId(row))
-    .filter((id): id is string => Boolean(id))
+
+const removeDeletedChat = async (chatId: string): Promise<void> => {
+  try {
+    const updatedFolders = await deleteChat(chatId)
+    await removeBookmark(chatId)
+
+    globalThis.dispatchEvent(
+      new CustomEvent("gemfolders-folders-updated", {
+        detail: {
+          folders: updatedFolders,
+          sourceInstanceId: "delete-handler"
+        }
+      })
+    )
+
+    globalThis.dispatchEvent(
+      new CustomEvent("gemfolders-bookmark-changed", {
+        detail: {
+          action: "deleted",
+          chatId
+        }
+      })
+    )
+
+    const cached = await getCachedChats()
+    const newCached = cached.filter((c) => c.id !== chatId)
+
+    if (cached.length !== newCached.length) {
+      await saveCachedChats(newCached)
+    }
+  } catch (error) {
+    console.error("[Gemini Folders] Error syncing chat deletion:", error)
+  }
+}
+
+const handleClick = (event: Event) => {
+  const target = event.target as HTMLElement
+  const confirmButton = target.closest('button[data-test-id="confirm-button"]')
+
+  if (getGeminiUi() !== "new") {
+    const chatId = extractChatId(confirmButton?.getAttribute("jslog") ?? null)
+    if (chatId) void removeDeletedChat(chatId)
+    return
+  }
+
+  const chatId = pendingChatId
+  pendingChatId = null
+  if (confirmButton) {
+    if (!chatId) return
+    setTimeout(() => {
+      if (!isChatListed(chatId)) void removeDeletedChat(chatId)
+    }, DELETE_SETTLE_MS)
+  } else if (
+    target.closest('[role="menu"]') &&
+    target.closest('[data-test-id="delete-button"]')
+  ) {
+    pendingChatId = getOpenMenuChatId()
+  }
+}
 
 export const setupDeleteHandler = () => {
+  document.addEventListener("click", handleClick, { capture: true })
   document.addEventListener(
-    "click",
-    async (e) => {
-      const target = e.target as HTMLElement
-      rememberChatsToDelete(target)
-      const confirmButton = target.closest(
-        'button[data-test-id="confirm-button"]'
-      )
-
-      if (confirmButton) {
-        const jslog = confirmButton.getAttribute("jslog")
-        const fromButton = extractChatId(jslog)
-        const chatIds = fromButton
-          ? [fromButton]
-          : getGeminiUi() === "new"
-            ? chatsToDelete.length > 0
-              ? chatsToDelete
-              : getSelectedChatIds()
-            : []
-        chatsToDelete = []
-
-        for (const chatId of chatIds) {
-          try {
-            const updatedFolders = await deleteChat(chatId)
-            await removeBookmark(chatId)
-
-            globalThis.dispatchEvent(
-              new CustomEvent("gemfolders-folders-updated", {
-                detail: {
-                  folders: updatedFolders,
-                  sourceInstanceId: "delete-handler"
-                }
-              })
-            )
-
-            globalThis.dispatchEvent(
-              new CustomEvent("gemfolders-bookmark-changed", {
-                detail: {
-                  action: "deleted",
-                  chatId
-                }
-              })
-            )
-
-            const cached = await getCachedChats()
-            const newCached = cached.filter((c) => c.id !== chatId)
-
-            if (cached.length !== newCached.length) {
-              await saveCachedChats(newCached)
-            }
-          } catch (error) {
-            console.error(
-              "[Gemini Folders] Error syncing chat deletion:",
-              error
-            )
-          }
-        }
-      }
+    "keydown",
+    (event) => {
+      if (event.key === "Escape") pendingChatId = null
     },
     { capture: true }
   )

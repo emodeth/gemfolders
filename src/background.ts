@@ -6,6 +6,7 @@ import {
 import { detectBrowser, supportsChromeAuthToken } from "~lib/browser"
 import { ACTIVE_DISCOUNT_CODE } from "~lib/featureFlags"
 import { handleInstalled, refreshUninstallUrl } from "~lib/installFlow"
+import { saveSignInIntent } from "~lib/signInIntent"
 import { supabase } from "~lib/supabase"
 import {
   buildGoogleAuthUrl,
@@ -13,7 +14,11 @@ import {
   GOOGLE_WEB_AUTH_NOT_CONFIGURED,
   parseAuthRedirect
 } from "~lib/webAuthFlow"
-import { buildCheckoutUrl, POLAR_CHECKOUT_LINKS } from "~types/subscription"
+import {
+  buildCheckoutUrl,
+  hasPaidAccess,
+  POLAR_CHECKOUT_LINKS
+} from "~types/subscription"
 
 export type GoogleAuthMessage = {
   type: "GOOGLE_SIGN_IN"
@@ -81,6 +86,22 @@ async function openCheckout(plan: "lifetime" | "monthly"): Promise<boolean> {
     url: buildCheckoutUrl(POLAR_CHECKOUT_LINKS[plan], user, ACTIVE_DISCOUNT_CODE)
   })
   return true
+}
+
+/** Buying lifetime access on top of a monthly plan stays possible. */
+async function alreadyHasPlan(plan: "lifetime" | "monthly"): Promise<boolean> {
+  const { data } = await supabase.auth.getSession()
+  const userId = data.session?.user?.id
+  if (!userId) return false
+  const { data: access } = await supabase
+    .from("user_access")
+    .select("access_status, current_period_end")
+    .eq("user_id", userId)
+    .maybeSingle()
+  return (
+    hasPaidAccess(access) &&
+    (plan === "monthly" || access?.access_status === "lifetime")
+  )
 }
 
 async function handleGoogleSignIn(): Promise<GoogleAuthResponse> {
@@ -229,7 +250,12 @@ chrome.runtime.onMessageExternal.addListener(
         try {
           // Yearly was retired; old website buttons fall back to lifetime.
           const plan = request.plan === "Monthly" ? "monthly" : "lifetime"
-          if (await openCheckout(plan)) {
+          if (await alreadyHasPlan(plan)) {
+            // Gemini opens and says that they already have Pro.
+            await saveSignInIntent({ kind: "buy", plan })
+            await chrome.tabs.create({ url: "https://gemini.google.com/app" })
+            sendResponse({ success: true, message: "Already Pro" })
+          } else if (await openCheckout(plan)) {
             sendResponse({ success: true, message: "Redirecting to payment" })
           } else {
             chrome.tabs.create({

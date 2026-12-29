@@ -249,6 +249,19 @@ describe("DOM breakage alarm", () => {
     expect(failureEvents()).toHaveLength(0)
   })
 
+  it("reports a tab opened in the background once it has been looked at", () => {
+    const state = jest.spyOn(document, "visibilityState", "get").mockReturnValue("hidden")
+    document.body.innerHTML = `<div></div>`
+    watchDomAnchor("folder_widget", probeFolderWidgetAnchor)
+    jest.advanceTimersByTime(DOM_ANCHOR_TIMEOUT_MS * 3 - 1)
+
+    state.mockReturnValue("visible")
+    jest.advanceTimersByTime(1)
+    expect(failureEvents()).toHaveLength(0)
+    jest.advanceTimersByTime(DOM_ANCHOR_TIMEOUT_MS)
+    expect(failureEvents()).toHaveLength(1)
+  })
+
   it("sends nothing when the anchor is present", () => {
     document.body.innerHTML = healthySidebar
 

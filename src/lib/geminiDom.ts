@@ -810,7 +810,9 @@ const isAnchorNotExpected = (missing: DomSelectorKey): boolean => {
   // Signed out, the rewritten page has no chats section at all.
   if (
     getGeminiUi() === "new" &&
-    document.querySelector('[data-test-id="mavatar-sign-in-button"]')
+    document.querySelector(
+      '[data-test-id="mavatar-sign-in-button"], [data-test-id="mavatar-sign-in-icon-button"], [data-test-id="sign-in-button"]'
+    )
   ) {
     return true
   }
@@ -831,7 +833,9 @@ const whenAppLoaded = (callback: () => void): (() => void) => {
 /**
  * Watches one anchor. If the probe has not succeeded once within
  * `timeoutMs` after the app has loaded, a single `dom_injection_failed`
- * event is sent for the component. Returns a function that stops watching.
+ * event is sent for the component. While the anchor cannot be expected (say, in
+ * a background tab) it keeps waiting, and then allows a full `timeoutMs` again.
+ * Returns a function that stops watching.
  * Never throws.
  */
 export const watchDomAnchor = (
@@ -863,13 +867,21 @@ export const watchDomAnchor = (
       if (runProbe(probe) === null) stop()
     }, pollMs)
 
-    timeout = setTimeout(() => {
+    let expected = true
+    const check = () => {
       const missing = runProbe(probe)
-      stop()
-      if (missing && !isAnchorNotExpected(missing)) {
-        reportDomInjectionFailure(component, missing)
+      const wasExpected = expected
+      expected = missing !== null && !isAnchorNotExpected(missing)
+      if (missing === null || (expected && wasExpected)) {
+        stop()
+        if (missing) reportDomInjectionFailure(component, missing)
+        return
       }
-    }, timeoutMs)
+      if (interval !== null) clearInterval(interval)
+      interval = null
+      timeout = setTimeout(check, timeoutMs)
+    }
+    timeout = setTimeout(check, timeoutMs)
   }
 
   let cancelLoadWait: () => void = () => undefined

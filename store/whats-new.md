@@ -67,7 +67,7 @@ NOUVEAUTÉS DE LA 2.1.1
 
 ## Details
 
-- **Gemini's rewritten page.** Folders in the sidebar, the folder and bookmark buttons on chats, renames, deletes and the light or dark theme follow the new page. Google decides who gets it.
+- **Gemini's rewritten page.** Folders show in the sidebar, chats have their folder and bookmark buttons, and the light or dark theme follows the page. Google decides who gets it.
 - **Layout notice.** No longer shown in narrow windows, on shared chats, in background tabs or while the sidebar is closed.
 - **Buying from the website.** The sign-in page is translated into 7 languages, accepts email, and opens checkout for the chosen plan.
 - **Trial ending.** The notice in the last 2 days has an "Upgrade to Pro" button.

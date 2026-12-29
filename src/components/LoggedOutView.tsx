@@ -4,6 +4,7 @@ import toast from "react-hot-toast"
 import { useAuth } from "~context/AuthContext"
 import { supportsChromeAuthToken } from "~lib/browser"
 import { signInWithGoogle } from "~lib/googleAuth"
+import { clearSignInIntent } from "~lib/signInIntent"
 import { GOOGLE_WEB_AUTH_NOT_CONFIGURED } from "~lib/webAuthFlow"
 
 import MagicLinkLogin from "./MagicLinkLogin"
@@ -25,6 +26,8 @@ const LoggedOutView: React.FC = () => {
   const handleGoogleSignIn = async () => {
     setIsLoading(true)
     try {
+      // Signing in here must not resume a purchase given up earlier.
+      await clearSignInIntent()
       const { error } = await signInWithGoogle()
       if (error) {
         toast.error(
