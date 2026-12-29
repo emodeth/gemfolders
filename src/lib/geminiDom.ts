@@ -33,6 +33,8 @@ const SCROLL_CONTAINER_SELECTORS = [
   "infinite-scroller.chat-history",
   ".chat-history-scroll-container",
   "infinite-scroller",
+  // The rewritten page's scroll area (its own ids are generated).
+  '[data-id^="base-ui-"][data-id$="-viewport"]',
   '[data-test-id="conversation-list"]',
   ".conversation-list"
 ] as const
@@ -49,7 +51,7 @@ const CONVERSATION_MENU_TRIGGER_TEST_IDS = new Set([
 ])
 
 export const CONVERSATION_MENU_PANEL_SELECTOR =
-  '.mat-mdc-menu-panel[role="menu"], gem-menu'
+  '.mat-mdc-menu-panel[role="menu"], gem-menu, [role="menu"]:not(.mat-mdc-menu-panel)'
 
 const NATIVE_MENU_ITEM_SELECTOR = "button.mat-mdc-menu-item, gem-menu-item"
 
@@ -142,7 +144,14 @@ export const extractChatId = (element: Element): string | null => {
     return extractChatIdFromHref(row.href)
   }
 
-  return null
+  // Rewritten page: rows are buttons without a link while chats are being
+  // selected, and the open chat's menu button carries only this attribute.
+  const id =
+    row.getAttribute("data-conversation-id") ??
+    row
+      .querySelector("[data-conversation-id]")
+      ?.getAttribute("data-conversation-id")
+  return id?.replace(/^c_/, "") || null
 }
 
 const extractTitleFromLinkText = (link?: HTMLAnchorElement | null): string | null => {
@@ -301,10 +310,18 @@ const isVisibleElement = (element: Element): boolean => {
 const isGemMenu = (menuPanel: Element): boolean =>
   menuPanel.tagName.toLowerCase() === "gem-menu"
 
+const isRewrittenMenu = (menuPanel: Element): boolean =>
+  menuPanel instanceof HTMLElement &&
+  !isGemMenu(menuPanel) &&
+  !menuPanel.classList.contains("mat-mdc-menu-panel") &&
+  getGeminiUi() === "new"
+
 export const findMenuContent = (menuPanel: Element): HTMLElement | null => {
   if (menuPanel instanceof HTMLElement && isGemMenu(menuPanel)) {
     return menuPanel
   }
+
+  if (isRewrittenMenu(menuPanel)) return menuPanel as HTMLElement
 
   const content = menuPanel.querySelector(".mat-mdc-menu-content")
   return content instanceof HTMLElement ? content : null
@@ -318,6 +335,9 @@ export const isConversationMenuPanel = (menuPanel: Element): boolean => {
 
   const menuContent = findMenuContent(menuPanel)
   if (!menuContent) return false
+
+  // Most items of the rewritten menu have no test id, so any open menu counts.
+  if (isRewrittenMenu(menuPanel)) return true
 
   const hasConversationActions = Boolean(
     menuContent.querySelector('[data-test-id="pin-button"]') ||
@@ -533,9 +553,35 @@ export const findNotebooksSectionContainer = (): Element | null => {
   return null
 }
 
+/**
+ * The chats section of the rewritten page. It has no name of its own: it is
+ * the <section> holding the chat rows or, without rows, the last one that is
+ * not the notebooks section.
+ */
+const findRewrittenChatsSection = (sidebar: Element): Element | null => {
+  const sections = Array.from(sidebar.querySelectorAll("section"))
+  const section =
+    sections.find((candidate) =>
+      candidate.querySelector(
+        '[data-test-id="conversation"], [data-test-id="cached-conversation"]'
+      )
+    ) ??
+    sections.reverse().find((candidate) => !containsNotebookMarkers(candidate))
+  if (!section) return null
+
+  // Google folds each section inside a grid wrapper. Stay outside of it, so
+  // the widget is not clipped together with the section.
+  const fold = section.parentElement?.parentElement
+  return fold && fold !== sidebar && getComputedStyle(fold).display === "grid"
+    ? fold
+    : section
+}
+
 export const findRecentsSectionContainer = (): Element | null => {
   const sidebar = getSidebarRoot()
   if (!sidebar) return null
+
+  if (getGeminiUi() === "new") return findRewrittenChatsSection(sidebar)
 
   for (const selector of RECENTS_SECTION_SELECTORS) {
     const section = sidebar.querySelector(selector)
@@ -761,6 +807,13 @@ const isAnchorNotExpected = (missing: DomSelectorKey): boolean => {
   if (missing !== "CONVERSATIONS_LIST" && missing !== "SIDE_NAV") return false
   if (PAGE_WITHOUT_CHAT_LIST.test(globalThis.location?.pathname ?? "")) return true
   if (globalThis.innerWidth < DESKTOP_LAYOUT_MIN_WIDTH) return true
+  // Signed out, the rewritten page has no chats section at all.
+  if (
+    getGeminiUi() === "new" &&
+    document.querySelector('[data-test-id="mavatar-sign-in-button"]')
+  ) {
+    return true
+  }
   const sidebar = getSidebarRoot()
   return sidebar !== null && sidebar.getBoundingClientRect().width === 0
 }

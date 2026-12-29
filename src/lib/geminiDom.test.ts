@@ -3,7 +3,11 @@ import { track } from "~lib/analytics"
 import { DOM_SELECTOR_KEYS, sanitizeProps } from "./analyticsSchema"
 import {
   DOM_ANCHOR_TIMEOUT_MS,
+  extractChatId,
+  extractChatTitle,
+  findConversationActionsContainer,
   findFolderWidgetInjectionPoint,
+  findNativeMenuPanel,
   GEMINI_SELECTORS,
   probeConversationListAnchor,
   probeFolderWidgetAnchor,
@@ -304,5 +308,68 @@ describe("DOM breakage alarm", () => {
       expect(DOM_SELECTOR_KEYS).toContain(key)
       expect(sanitizeProps({ selector_key: key })).toEqual({ selector_key: key })
     }
+  })
+})
+
+describe("Gemini's rewritten page", () => {
+  const row = (id: string, title: string) => `
+    <div data-test-id="conversation">
+      <a href="/app/${id}" data-conversation-id="c_${id}">
+        <span data-test-id="conversation-title"><bdi>${title}</bdi></span>
+      </a>
+      <div><button data-test-id="actions-menu-button" aria-haspopup="menu"></button></div>
+    </div>`
+  const section = (id: string, content: string) => `
+    <div id="${id}" style="display: grid"><div><section>
+      <button aria-expanded="true"></button><div>${content}</div>
+    </section></div></div>`
+  const page = (chats: string) => {
+    document.body.innerHTML = `
+      <div id="gemini-full-app-root"><aside data-test-id="side-nav"><nav>
+        <div>${section("notebooks", '<a href="/notebook/one">Notebook</a>')}${section("chats", chats)}</div>
+      </nav></aside></div>`
+  }
+
+  afterEach(() => {
+    document.body.replaceChildren()
+  })
+
+  it("puts folders before the chats section, with or without chats", () => {
+    for (const chats of [row("abc", "Trip plan"), ""]) {
+      page(chats)
+      expect(findFolderWidgetInjectionPoint()).toEqual({
+        element: document.getElementById("chats"),
+        position: "before"
+      })
+      expect(probeFolderWidgetAnchor()).toBeNull()
+    }
+  })
+
+  it("reads the id, title and menu button of a chat row", () => {
+    page(row("abc", "Trip plan"))
+    const [chat, ...rest] = queryConversationElements()
+    expect(rest).toHaveLength(0)
+    expect(extractChatId(chat)).toBe("abc")
+    expect(extractChatTitle(chat)).toBe("Trip plan")
+    expect(findConversationActionsContainer(chat)?.dataset.testId).toBe(
+      "actions-menu-button"
+    )
+  })
+
+  it("reads the id of a row that is a button while selecting chats", () => {
+    page(
+      '<div data-test-id="conversation"><button aria-pressed="true" data-conversation-id="c_abc">Trip plan</button></div>'
+    )
+    expect(extractChatId(queryConversationElements()[0])).toBe("abc")
+  })
+
+  it("recognises the open chat menu", () => {
+    page(row("abc", "Trip plan"))
+    expect(findNativeMenuPanel()).toBeNull()
+    const menu = document.createElement("div")
+    menu.setAttribute("role", "menu")
+    menu.getBoundingClientRect = () => ({ width: 200, height: 200 }) as DOMRect
+    document.body.append(menu)
+    expect(findNativeMenuPanel()).toBe(menu)
   })
 })

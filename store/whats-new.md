@@ -1,3 +1,80 @@
+# What's new in 2.1.1
+
+Paste each block into that language's Chrome Web Store description, above the 2.1.0 section.
+
+## English
+
+```
+NEW IN 2.1.1
+• Works on Gemini's redesigned page, which Google is rolling out step by step.
+• The "Gemini layout changed" notice no longer appears without a reason.
+• Buying Pro from the website: your plan is remembered when you sign in.
+```
+
+## Türkçe
+
+```
+2.1.1 İLE GELEN YENİLİKLER
+• Google'ın kademeli olarak açtığı yeni Gemini sayfasında da çalışır.
+• "Gemini'nin düzeni değişti" uyarısı artık boş yere çıkmaz.
+• Pro'yu siteden alırken seçtiğin plan, giriş yaptığında hatırlanır.
+```
+
+## Español
+
+```
+NOVEDADES DE LA 2.1.1
+• Funciona en la página rediseñada de Gemini, que Google está activando poco a poco.
+• El aviso de que el diseño de Gemini ha cambiado ya no aparece sin motivo.
+• Al comprar Pro en la web, tu plan se recuerda cuando inicias sesión.
+```
+
+## Deutsch
+
+```
+NEU IN 2.1.1
+• Funktioniert auf der neu gestalteten Gemini-Seite, die Google schrittweise einführt.
+• Der Hinweis auf ein geändertes Gemini-Layout erscheint nicht mehr grundlos.
+• Beim Kauf von Pro auf der Website bleibt dein Plan nach der Anmeldung gespeichert.
+```
+
+## Português (Brasil)
+
+```
+NOVIDADES DA 2.1.1
+• Funciona na página redesenhada do Gemini, que o Google está liberando aos poucos.
+• O aviso de que o layout do Gemini mudou não aparece mais sem motivo.
+• Ao comprar o Pro pelo site, seu plano é lembrado quando você faz login.
+```
+
+## Français
+
+```
+NOUVEAUTÉS DE LA 2.1.1
+• Fonctionne sur la nouvelle page Gemini, que Google déploie progressivement.
+• L'avis de changement de mise en page de Gemini n'apparaît plus sans raison.
+• Lors de l'achat de Pro sur le site, votre offre est conservée après la connexion.
+```
+
+## 日本語
+
+```
+2.1.1 の新機能
+• Google が段階的に公開している新しい Gemini のページに対応しました。
+• Gemini のレイアウト変更のお知らせが、理由なく表示されることはなくなりました。
+• サイトで Pro を購入する際、選んだプランがログイン後も引き継がれます。
+```
+
+## Details
+
+- **Gemini's rewritten page.** Folders in the sidebar, the folder and bookmark buttons on chats, renames, deletes and the light or dark theme follow the new page. Google decides who gets it.
+- **Layout notice.** No longer shown in narrow windows, on shared chats, in background tabs or while the sidebar is closed.
+- **Buying from the website.** The sign-in page is translated into 7 languages, accepts email, and opens checkout for the chosen plan.
+- **Trial ending.** The notice in the last 2 days has an "Upgrade to Pro" button.
+- **Anonymous usage counts** for daily activity, prompts and bulk move. Turn them off in Settings.
+
+---
+
 # What's new in 2.1.0
 
 Release notes for 2.1.0 (after 2.0.7). Paste the "Store / website" block into the Chrome Web Store description update or the gemfolders.com changelog; the "Details" section is for GitHub releases.

@@ -138,13 +138,14 @@ const injectStyles = () => {
       --gemfolders-folder-hover: #e3e3e3;
     }
 
-    body.light-theme {
+    body.light-theme,
+    html[data-theme="light"] body:not(.dark-theme) {
       --gemfolders-action-hover-bg: rgba(0, 0, 0, 0.08);
       --gemfolders-action-focus-ring: rgba(0, 0, 0, 0.24);
       --gemfolders-folder-hover: #0000008c;
     }
 
-    gem-nav-list-item[data-test-id="conversation"] {
+    :is(gem-nav-list-item, div)[data-test-id="conversation"] {
       position: relative;
     }
 
@@ -152,8 +153,8 @@ const injectStyles = () => {
       display: contents !important;
     }
 
-    gem-nav-list-item[data-test-id="conversation"]:hover .${ACTIONS_HOST_CLASS},
-    gem-nav-list-item[data-test-id="conversation"]:hover .${NATIVE_ACTION_BUTTON_CLASS} {
+    :is(gem-nav-list-item, div)[data-test-id="conversation"]:hover .${ACTIONS_HOST_CLASS},
+    :is(gem-nav-list-item, div)[data-test-id="conversation"]:hover .${NATIVE_ACTION_BUTTON_CLASS} {
       opacity: 1 !important;
       pointer-events: auto !important;
       visibility: visible !important;
@@ -195,7 +196,7 @@ const injectStyles = () => {
       right: 32px;
     }
 
-    gem-nav-list-item[data-test-id="conversation"]:hover .${ACTIONS_WRAPPER_CLASS} button,
+    :is(gem-nav-list-item, div)[data-test-id="conversation"]:hover .${ACTIONS_WRAPPER_CLASS} button,
     .${ACTIONS_WRAPPER_CLASS} button:focus-visible {
       display: inline-flex !important;
     }
@@ -234,7 +235,7 @@ const injectStyles = () => {
       white-space: nowrap !important;
     }
 
-    gem-nav-list-item[data-test-id="conversation"]:hover .${TITLE_CLASS} {
+    :is(gem-nav-list-item, div)[data-test-id="conversation"]:hover .${TITLE_CLASS} {
       display: inline-block;
       max-width: var(--gemfolders-title-max-width, calc(100% - 64px)) !important;
       vertical-align: bottom;
@@ -245,7 +246,7 @@ const injectStyles = () => {
        titles stay aligned with each other and the marker gets real room.
        Dot = in a folder (folder colour), ring = bookmarked, ring around a dot =
        both. */
-    body.${MARKERS_ACTIVE_CLASS} gem-nav-list-item[data-test-id="conversation"] > a,
+    body.${MARKERS_ACTIVE_CLASS} :is(gem-nav-list-item, div)[data-test-id="conversation"] > a,
     body.${MARKERS_ACTIVE_CLASS} a[data-test-id="conversation"] {
       padding-left: 24px !important;
     }
