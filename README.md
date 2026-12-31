@@ -38,6 +38,7 @@ Stop losing important threads. Gemfolders is a browser extension that brings str
 ## 🛠️ What's New in v2.1.1
 
 - **Gemini's new page** — Folders, bookmarks and the chat buttons now also work on the redesigned Gemini page that Google is rolling out.
+- **Better prompt list** — The list that opens on `/` has folder filters and a "new prompt" button, and always opens where there is room.
 - **Buying from the website** — The plan you pick is remembered when you sign in, and checkout opens on its own.
 - **Fewer false warnings** — The "Gemini layout changed" notice no longer appears in narrow windows or on shared chats.
 
