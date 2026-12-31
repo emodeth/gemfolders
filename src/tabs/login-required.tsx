@@ -97,6 +97,8 @@ const LoginRequired = () => {
       await sendMagicLink(email.trim())
       show("sent")
     } catch {
+      // The link that was sent before still works.
+      if (view !== "sent") await clearSignInIntent()
       setError("funnelSendFailed")
     } finally {
       setBusy(false)

@@ -17,6 +17,7 @@ import PaywallModal from '~components/modals/PaywallModal';
 import { OPEN_FUNNEL_EVENT } from '~lib/funnel';
 import FunnelModal from '~components/modals/FunnelModal';
 import PromptModal from '~components/modals/PromptModal';
+import { WHATS_NEW_VERSION } from '~lib/featureFlags';
 
 interface ModalManagerProps {
   enablePaywallListener?: boolean;
@@ -30,7 +31,7 @@ const ModalManager: React.FC<ModalManagerProps> = ({ enablePaywallListener = fal
   // Esc or a click outside. Closing the first-run dialog keeps the defaults;
   // without saving that, it would come back on every page load.
   const dismiss = useCallback(() => {
-    if (type === 'funnel' && data?.step === 'intro') void updateSettings({ hasSeenOnboarding: true });
+    if (type === 'funnel' && (data?.step === 'intro' || data?.step === 'whatsNew')) void updateSettings({ hasSeenOnboarding: true, whatsNewSeen: WHATS_NEW_VERSION });
     onClose();
   }, [type, data, updateSettings, onClose]);
 

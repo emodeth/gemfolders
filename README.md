@@ -35,7 +35,14 @@
 
 Stop losing important threads. Gemfolders is a browser extension that brings structure to your Google Gemini workflow with native folders, instant search, and bookmarks — all directly inside Gemini's sidebar.
 
-## 🛠️ What's New in v2.1.0
+## 🛠️ What's New in v2.1.1
+
+- **Gemini's new page** — Folders, bookmarks and the chat buttons now also work on the redesigned Gemini page that Google is rolling out.
+- **Better prompt list** — The list that opens on `/` has folder filters and a "new prompt" button, and always opens where there is room.
+- **Buying from the website** — The plan you pick is remembered when you sign in, and checkout opens on its own.
+- **Fewer false warnings** — The "Gemini layout changed" notice no longer appears in narrow windows or on shared chats.
+
+### v2.1.0
 
 - **Prompt library** — Save prompts you reuse and insert them by typing `/` in an empty message box or with `Ctrl+Shift+P`.
 - **Bulk move (Pro)** — Select several chats and move them at once.

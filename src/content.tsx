@@ -13,7 +13,8 @@ import { SubscriptionProvider } from "~context/SubscriptionContext"
 import { TierLimitsProvider } from "~context/TierLimitsContext"
 import { PromptProvider } from "~context/PromptContext"
 import { EXPORT_V2_ENABLED, PROMPT_LIBRARY_ENABLED } from "~lib/featureFlags"
-import { watchDomAnchor } from "~lib/geminiDom"
+import { track } from "~lib/analytics"
+import { DOM_ANCHOR_TIMEOUT_MS, getGeminiUi, watchDomAnchor } from "~lib/geminiDom"
 import { probeConversationAnchor } from "~lib/geminiConversation"
 import { ThemeWrapper } from "~components/ThemeWrapper"
 import ToastProvider from "~components/ToastProvider"
@@ -107,6 +108,16 @@ const PlasmoOverlay = () => {
   useEffect(() => {
     setupDeleteHandler()
     setupRenameHandler()
+  }, [])
+
+  useEffect(() => {
+    // Gemini can swap between its two page versions right after opening, so
+    // wait until the page has settled before recording which one is in use.
+    const timer = setTimeout(
+      () => track("extension_active", { gemini_ui: getGeminiUi() }),
+      DOM_ANCHOR_TIMEOUT_MS
+    )
+    return () => clearTimeout(timer)
   }, [])
 
   useEffect(() => {

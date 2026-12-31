@@ -96,6 +96,21 @@ export function hasPaidAccess(access: AccessRow, now: Date = new Date()): boolea
   )
 }
 
+/**
+ * True when buying `plan` would add nothing to what the user already pays for.
+ * Buying lifetime access on top of a monthly or yearly plan stays possible.
+ */
+export function alreadyHasPlan(
+  access: AccessRow,
+  plan: "lifetime" | "monthly",
+  now: Date = new Date()
+): boolean {
+  return (
+    hasPaidAccess(access, now) &&
+    (plan === "monthly" || access?.access_status === "lifetime")
+  )
+}
+
 /** Any Pro access, including an unexpired trial. */
 export function hasActiveAccess(access: AccessRow, now: Date = new Date()): boolean {
   if (!access) return false

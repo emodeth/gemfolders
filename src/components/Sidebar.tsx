@@ -123,11 +123,11 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
         </h2>
       </div>
 
-      <TrialEndingBanner />
-
       <div className="organizer-flex-1 organizer-overflow-y-auto organizer-overflow-x-hidden">
         {renderTabContent()}
       </div>
+
+      <TrialEndingBanner />
 
       {contextMenu.isOpen && <FolderContextMenu />}
       {chatContextMenu.isOpen && <ChatContextMenu />}

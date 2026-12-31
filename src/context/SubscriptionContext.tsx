@@ -23,6 +23,8 @@ interface SubscriptionContextType {
   userAccess: UserAccess | null
   isLoading: boolean
   isPro: boolean
+  /** The access could not be read, so `isPro` may be wrong. */
+  isUnknown: boolean
   accessLevel: AccessLevel
   /** True while an unexpired trial is the user's only access. */
   isTrial: boolean
@@ -52,6 +54,7 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({
   const [isFetching, setIsLoading] = useState(true)
   // Right after sign-in the previous (empty) access is still in state.
   const [loadedFor, setLoadedFor] = useState<string | null>(null)
+  const [isUnknown, setIsUnknown] = useState(false)
   const isLoading = isFetching || loadedFor !== (user?.id ?? null)
   const userAccessRef = useRef<UserAccess | null>(null)
   userAccessRef.current = userAccess
@@ -60,10 +63,12 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({
     if (!user?.id) {
       setUserAccess(null)
       setLoadedFor(null)
+      setIsUnknown(false)
       setIsLoading(false)
       return
     }
 
+    let failed = false
     try {
       const { data, error } = await supabase
         .from("user_access")
@@ -75,14 +80,17 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({
         if (error.code === "PGRST116") {
           setUserAccess(null)
         } else {
+          failed = true
           console.error("Error fetching user access:", error)
         }
       } else {
         setUserAccess(data)
       }
     } catch (err) {
+      failed = true
       console.error("Error fetching subscription:", err)
     } finally {
+      setIsUnknown(failed)
       setLoadedFor(user.id)
       setIsLoading(false)
     }
@@ -206,6 +214,7 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({
       userAccess,
       isLoading,
       isPro,
+      isUnknown,
       accessLevel,
       isTrial,
       trialEndsAt,
@@ -217,6 +226,7 @@ export const SubscriptionProvider: React.FC<{ children: React.ReactNode }> = ({
       userAccess,
       isLoading,
       isPro,
+      isUnknown,
       accessLevel,
       isTrial,
       trialEndsAt,

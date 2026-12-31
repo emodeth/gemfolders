@@ -8,6 +8,7 @@ import { track } from "~lib/analytics"
 import { openCheckoutTab, type FunnelData } from "~lib/funnel"
 import { useI18n } from "~lib/i18n"
 import { consumeSignInIntent } from "~lib/signInIntent"
+import { alreadyHasPlan } from "~types/subscription"
 
 const SIGN_IN_STEPS = new Set(["signIn", "email", "sent"])
 
@@ -28,7 +29,7 @@ const useVisible = () => {
  */
 const SignInContinuation = () => {
   const { user } = useAuth()
-  const { isPro, isTrial, isLoading, startTrial } = useSubscription()
+  const { userAccess, isPro, isUnknown, isLoading, startTrial } = useSubscription()
   const { type, isOpen, data, onOpen, onClose } = useModal()
   const { t } = useI18n()
   const visible = useVisible()
@@ -50,8 +51,13 @@ const SignInContinuation = () => {
         if (waiting) onClose()
         return
       }
-      if (isPro && !(intent.kind === "buy" && isTrial)) {
+      const already =
+        intent.kind === "buy" ? alreadyHasPlan(userAccess, intent.plan) : isPro
+      if (already) {
         open({ step: "done", intent: intent.kind, already: true })
+      } else if (intent.kind === "buy" && isUnknown) {
+        // They may have paid already; let them decide.
+        open({ step: "plans", ...toFunnel(intent) })
       } else if (intent.kind === "buy") {
         track("plan_clicked", { plan: intent.plan })
         if (await openCheckoutTab(intent.plan)) {

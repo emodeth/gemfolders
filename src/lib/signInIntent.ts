@@ -1,7 +1,8 @@
 // What the user wants once they are signed in. It is stored because the sign-in
 // link in an email can finish in another tab than the one that asked for it.
 export const SIGN_IN_INTENT_KEY = "gemfolders-sign-in-intent"
-const MAX_AGE_MS = 24 * 60 * 60 * 1000
+// As long as the link in the email works.
+const MAX_AGE_MS = 60 * 60 * 1000
 
 export type CheckoutPlan = "lifetime" | "monthly"
 export type SignInIntent =

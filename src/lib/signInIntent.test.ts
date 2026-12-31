@@ -25,8 +25,8 @@ beforeEach(() => {
 describe("sign-in intent", () => {
   it("is consumed exactly once", async () => {
     await saveSignInIntent({ kind: "trial" }, 1000)
-    expect(await consumeSignInIntent(1000 + HOUR)).toEqual({ kind: "trial" })
-    expect(await consumeSignInIntent(1000 + HOUR)).toBeNull()
+    expect(await consumeSignInIntent(1000 + HOUR / 2)).toEqual({ kind: "trial" })
+    expect(await consumeSignInIntent(1000 + HOUR / 2)).toBeNull()
   })
 
   it("keeps the chosen plan, and the last choice wins", async () => {
@@ -43,7 +43,7 @@ describe("sign-in intent", () => {
 
   it("drops stale and malformed intents", async () => {
     await saveSignInIntent({ kind: "trial" }, 1000)
-    expect(await consumeSignInIntent(1000 + 25 * HOUR)).toBeNull()
+    expect(await consumeSignInIntent(1000 + HOUR)).toBeNull()
     store[SIGN_IN_INTENT_KEY] = { kind: "buy", plan: "yearly", at: 1000 }
     expect(await consumeSignInIntent(1000)).toBeNull()
     store[SIGN_IN_INTENT_KEY] = null

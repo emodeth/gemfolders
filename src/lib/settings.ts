@@ -10,6 +10,8 @@ export interface Settings {
   hideAddToFolderFromSidebar: boolean
   sidebarButtonPosition: "top" | "bottom"
   hasSeenOnboarding: boolean
+  /** WHATS_NEW_VERSION of the last "What's new" shown. */
+  whatsNewSeen: string
   shareUsageData: boolean
 }
 
@@ -24,6 +26,7 @@ export const DEFAULT_SETTINGS: Settings = {
   hideAddToFolderFromSidebar: false,
   sidebarButtonPosition: "bottom",
   hasSeenOnboarding: false,
+  whatsNewSeen: "",
   shareUsageData: true
 }
 
