@@ -6,6 +6,7 @@ import type { CheckoutPlan } from "./signInIntent"
 
 export type FunnelStep =
   | "intro"
+  | "whatsNew"
   | "offer"
   | "limit"
   | "signIn"

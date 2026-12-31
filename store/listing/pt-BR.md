@@ -17,27 +17,31 @@ Organize seus chats do Google Gemini com pastas, subpastas, favoritos e busca. A
 ## Descrição completa
 
 ```
-O Gemfolders adiciona pastas, favoritos e busca à barra lateral do Google Gemini, para que seus chats não se percam mais em uma lista sem fim.
+O Gemfolders adiciona pastas, favoritos, prompts salvos e busca à barra lateral do Google Gemini, para que seus chats não se percam mais em uma lista sem fim.
+
+NOVIDADES DA VERSÃO 2.1.0
+• Biblioteca de prompts: salve os prompts que você reutiliza e insira-os digitando / na caixa de mensagem vazia.
+• Mover em massa (Pro): selecione vários chats e mova todos de uma vez.
+• Teste o Pro grátis por 7 dias, sem cartão.
+• Novos idiomas: Português (Brasil), Français e 日本語.
 
 RECURSOS
 • Pastas e subpastas: agrupe seus chats do Gemini por projeto, cliente, assunto ou o que você quiser.
-• Arrastar e soltar: mova chats e pastas em poucos segundos.
+• Arrastar e soltar: reorganize suas pastas e os chats dentro delas em poucos segundos.
 • Favoritos: marque os chats que você mais usa e abra-os com um clique.
-• Prompts: salve os prompts que você reutiliza e insira-os digitando / na caixa de mensagem.
 • Busca: encontre qualquer chat organizado ou favorito pelo título.
-• Integração nativa: as pastas aparecem dentro da própria barra lateral do Gemini, com o mesmo visual nos modos claro e escuro.
-• Sincronização opcional na nuvem: entre com o Google ou com um link mágico para manter suas pastas e favoritos com backup.
+• Visual nativo: as pastas aparecem dentro da própria barra lateral do Gemini, nos modos claro e escuro.
+• Sincronização opcional na nuvem: entre com o Google ou com um link por e-mail para fazer backup das suas pastas, favoritos e prompts e usá-los nos seus outros dispositivos.
 • Funciona sem conta: 5 pastas e 5 favoritos, sem cadastro. Com uma conta gratuita, o limite sobe para 10 pastas e 10 favoritos.
 
 GEMFOLDERS PRO
 • Pastas, subpastas e favoritos ilimitados
-• Sincronização entre todos os seus dispositivos
+• Prompts salvos ilimitados
+• Mover vários chats de uma vez
 • Vitalício: US$ 29,99 em pagamento único, ou mensal: US$ 3,99
-• Teste grátis de 7 dias para usuários conectados
-• Prompts salvos ilimitados e mover vários chats de uma vez
 
 PRIVACIDADE
-Suas mensagens nunca saem do Gemini. O Gemfolders só armazena suas pastas, seus favoritos (títulos e links dos chats) e seus prompts salvos, e as estatísticas de uso anônimas (apenas contagem de recursos) podem ser desativadas nas Configurações.
+O Gemfolders nunca coleta as mensagens dos seus chats. Suas pastas, seus favoritos (títulos e links dos chats) e seus prompts salvos ficam no seu navegador e, se você entrar, também na sua conta. As estatísticas de uso anônimas podem ser desativadas nas Configurações.
 ```
 
 ## Palavras-chave

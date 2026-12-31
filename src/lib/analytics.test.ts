@@ -98,4 +98,32 @@ describe("background analytics", () => {
     expect(body.batch[0].properties.distinct_id).toBeTruthy()
     expect(body.batch[0].properties.extension_version).toBe("2.1.0")
   })
+
+  it("sends layout breakage and activity once per day, even after a restart", async () => {
+    const fail = (component: "folder_widget" | "conversation_list") =>
+      ["dom_injection_failed", { component, selector_key: "CONVERSATIONS_LIST" }] as const
+    const sent = () =>
+      fetchMock.mock.calls.flatMap((c: any) => JSON.parse(c[1].body).batch as any[])
+
+    let a = load("phc_test")
+    await Promise.all([
+      a.trackBackground(...fail("folder_widget")),
+      a.trackBackground(...fail("folder_widget")),
+      a.trackBackground(...fail("conversation_list")),
+      a.trackBackground("extension_active"),
+      a.trackBackground("extension_active")
+    ])
+    await a.flush()
+    a = load("phc_test")
+    await a.trackBackground(...fail("folder_widget"))
+    await a.trackBackground("extension_active")
+    await a.flush()
+    expect(sent()).toHaveLength(3)
+
+    store["gf_analytics_daily"] = { ...(store["gf_analytics_daily"] as object), date: "2020-01-01" }
+    a = load("phc_test")
+    await a.trackBackground("extension_active")
+    await a.flush()
+    expect(sent()).toHaveLength(4)
+  })
 })

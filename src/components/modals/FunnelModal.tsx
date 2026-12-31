@@ -10,7 +10,7 @@ import { useSubscription } from "../../context/SubscriptionContext"
 import { useTierLimits } from "../../context/TierLimitsContext"
 import { track } from "../../lib/analytics"
 import { limitTypeForReason, toPaywallReason } from "../../lib/analyticsSchema"
-import { PAYWALL_PRIMARY_PLAN } from "../../lib/featureFlags"
+import { PAYWALL_PRIMARY_PLAN, WHATS_NEW_VERSION } from "../../lib/featureFlags"
 import type { FunnelData, FunnelStep } from "../../lib/funnel"
 import { CREATE_FOLDER_EVENT, limitTitle, openCheckoutTab } from "../../lib/funnel"
 import { signInWithGoogle } from "../../lib/googleAuth"
@@ -20,6 +20,7 @@ import { TRIAL_DAYS, TRIAL_REMINDER_DAYS } from "../../lib/paywall"
 import { clearSignInIntent, saveSignInIntent } from "../../lib/signInIntent"
 import { FREE_TIER_LIMITS, NOT_LOGGED_IN_LIMITS } from "../../lib/tierLimits"
 import { toAnchorRect } from "../../lib/utils"
+import { alreadyHasPlan } from "../../types/subscription"
 import GoogleIcon from "../ui/GoogleIcon"
 import { highlightPro } from "./paywallUi"
 import { buyPlanLabel, PlanOptions, type PlanId } from "./PlanOptions"
@@ -51,6 +52,17 @@ const ICONS = {
     <>
       <rect width="18" height="18" x="3" y="3" rx="3" />
       <path d="m9.5 14.5 5-5" stroke="var(--bg-background)" />
+    </>
+  ),
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="10" />
+      <path
+        d="M2.5 12h19M12 2.5c-5 5-5 14 0 19M12 2.5c5 5 5 14 0 19"
+        fill="none"
+        stroke="var(--bg-background)"
+        strokeWidth={1.5}
+      />
     </>
   )
 }
@@ -106,8 +118,15 @@ const FunnelModal: React.FC = () => {
     data as FunnelData
   const { user, refreshSession } = useAuth()
   const { settings, updateSettings } = useSettings()
-  const { isPro, isTrial, trialAvailable, startTrial, refreshSubscription } =
-    useSubscription()
+  const {
+    userAccess,
+    isPro,
+    isTrial,
+    isUnknown,
+    trialAvailable,
+    startTrial,
+    refreshSubscription
+  } = useSubscription()
   const { totalFolderCount } = useTierLimits()
   const { t } = useI18n()
   const [busy, setBusy] = useState(false)
@@ -118,6 +137,9 @@ const FunnelModal: React.FC = () => {
 
   const buying = intent === "buy"
   const paid = isPro && !isTrial
+  // Someone on the monthly plan who buys lifetime access has `paid` already.
+  const purchased = alreadyHasPlan(userAccess, plan ?? planId)
+  const canTry = !isUnknown && (!user || trialAvailable)
   const limits = user ? FREE_TIER_LIMITS : NOT_LOGGED_IN_LIMITS
 
   const go = (next: FunnelStep, more: Partial<FunnelData> = {}) =>
@@ -130,6 +152,7 @@ const FunnelModal: React.FC = () => {
     ;(step === "email" ? emailRef : titleRef).current?.focus()
 
     if (step === "intro") track("welcome_page_viewed")
+    if (step === "whatsNew") track("whats_new_viewed")
     if (step === "offer") track("paywall_viewed", { reason: "trial_offer" })
     if (step === "limit") {
       const paywallReason = toPaywallReason(reason)
@@ -146,7 +169,7 @@ const FunnelModal: React.FC = () => {
   // Payment happens in another tab; look again when the user comes back.
   useEffect(() => {
     if (step !== "paying") return
-    if (paid) {
+    if (purchased) {
       onOpen("funnel", { step: "done", intent: "buy" })
       return
     }
@@ -155,12 +178,15 @@ const FunnelModal: React.FC = () => {
     }
     document.addEventListener("visibilitychange", onVisible)
     return () => document.removeEventListener("visibilitychange", onVisible)
-  }, [step, paid, onOpen, refreshSubscription])
+  }, [step, purchased, onOpen, refreshSubscription])
 
   const markSeen = () => {
-    if (settings.hasSeenOnboarding) return
-    track("onboarding_completed", { mode: "integrated" })
-    void updateSettings({ hasSeenOnboarding: true })
+    if (settings.hasSeenOnboarding && settings.whatsNewSeen === WHATS_NEW_VERSION) return
+    if (!settings.hasSeenOnboarding) track("onboarding_completed", { mode: "integrated" })
+    void updateSettings({
+      hasSeenOnboarding: true,
+      whatsNewSeen: WHATS_NEW_VERSION
+    })
   }
 
   const close = () => {
@@ -361,6 +387,29 @@ const FunnelModal: React.FC = () => {
         go("offer")
       }),
       second: seePlans
+    },
+    whatsNew: {
+      title: t("whatsNewTitle"),
+      sub: t("whatsNewSub"),
+      body: (
+        <>
+          <Row mark="prompt" title={t("whatsNewPrompts")} text={t("welcomePromptsBody")} />
+          <Row mark="folder" title={t("whatsNewBulk")} text={t("whatsNewBulkBody")} />
+          <Row
+            mark="globe"
+            title={t("whatsNewLanguages")}
+            text="Português, Français, 日本語"
+          />
+        </>
+      ),
+      primary: canTry
+        ? primary(t("welcomeContinue"), () => {
+            markSeen()
+            go("offer")
+          })
+        : primary(t("whatsNewGotIt"), close),
+      second: paid || isUnknown ? undefined : seePlans,
+      last: canTry ? undefined : null
     },
     offer: {
       title: t("funnelOfferTitle", { days: TRIAL_DAYS }),

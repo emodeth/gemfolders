@@ -62,18 +62,27 @@ export const PROP_SPECS = {
   method: ["google", "magic_link"],
   plan: ["lifetime", "yearly", "monthly"],
   component: DOM_COMPONENTS,
-  selector_key: DOM_SELECTOR_KEYS
+  selector_key: DOM_SELECTOR_KEYS,
+  total_prompts: NUMBER,
+  item_count: NUMBER,
+  // Google is testing a rewritten Gemini page that has none of the old markup.
+  gemini_ui: ["classic", "new"]
 } as const satisfies Record<string, PropSpec>
 
 export type AnalyticsEvent =
   | "extension_installed"
   | "extension_updated"
+  | "extension_active"
   | "welcome_page_viewed"
+  | "whats_new_viewed"
   | "onboarding_completed"
   | "folder_created"
   | "first_folder_created"
   | "chat_added_to_folder"
   | "bookmark_added"
+  | "prompt_saved"
+  | "prompt_inserted"
+  | "bulk_move_used"
   | "search_used"
   | "limit_hit"
   | "sign_in_prompt_viewed"
@@ -88,12 +97,17 @@ export type AnalyticsEvent =
 export const ANALYTICS_EVENTS: readonly AnalyticsEvent[] = [
   "extension_installed",
   "extension_updated",
+  "extension_active",
   "welcome_page_viewed",
+  "whats_new_viewed",
   "onboarding_completed",
   "folder_created",
   "first_folder_created",
   "chat_added_to_folder",
   "bookmark_added",
+  "prompt_saved",
+  "prompt_inserted",
+  "bulk_move_used",
   "search_used",
   "limit_hit",
   "sign_in_prompt_viewed",

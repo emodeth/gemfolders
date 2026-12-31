@@ -1,13 +1,10 @@
-import icon from "data-base64:../assets/icon.png"
-import { ExternalLink } from "lucide-react"
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useState } from "react"
+import { GEMINI_URL, OpenGemini, StatusPage } from "~components/StatusPage"
 import { track } from "~lib/analytics"
 import { usePageI18n, type TranslationKey } from "~lib/i18n"
 import { supabase } from "~lib/supabase"
 import { buildCheckoutUrl, POLAR_CHECKOUT_LINKS } from "~types/subscription"
-import "./options.css"
 
-const GEMINI_URL = "https://gemini.google.com"
 const SIGN_IN_TIMEOUT_MS = 15000
 const UPGRADE_HASH = "#upgrade"
 
@@ -32,51 +29,6 @@ const TEXTS: Record<View, [title: TranslationKey | null, text: TranslationKey]> 
   "signed-in": ["pageSignedIn", "pageSignedInBody"],
   idle: [null, "pageSettingsBody"],
   failed: ["pageSignInFailed", "pageSignInFailedBody"]
-}
-
-const BADGES: Partial<Record<View, ReactNode>> = {
-  "signing-in": <path d="M12 3a9 9 0 1 1-9 9" />,
-  "signed-in": <path d="M5 12.5l4.5 4.5L19 7.5" />,
-  failed: <path d="M12 6v7M12 17.6v.1" />
-}
-
-/** Same look as the website's 404 and payment pages. Nothing moves between states. */
-const Page = ({
-  title,
-  text,
-  view,
-  children
-}: {
-  title: string
-  text?: string
-  view?: View
-  children?: ReactNode
-}) => (
-  <main className="options-page" data-view={view}>
-    <div className="options-icon">
-      <img src={icon} alt="Gemfolders" />
-      {view && BADGES[view] && (
-        <span className="options-badge" aria-hidden="true">
-          <svg viewBox="0 0 24 24">{BADGES[view]}</svg>
-        </span>
-      )}
-    </div>
-    <div role="status">
-      <h1 className="options-title">{title}</h1>
-      <p className="options-text">{text}</p>
-    </div>
-    <div className="options-actions">{children}</div>
-  </main>
-)
-
-const OpenGemini = () => {
-  const { t } = usePageI18n()
-  return (
-    <a className="options-button" href={GEMINI_URL}>
-      {t("welcomeOpenGemini")}
-      <ExternalLink size={16} aria-hidden="true" />
-    </a>
-  )
 }
 
 const isUpgradeHash = () => globalThis.location.hash === UPGRADE_HASH
@@ -112,17 +64,17 @@ const UpgradeView = () => {
     )
   }
 
-  if (user === undefined) return <Page title={t("upgradeTitle")} />
+  if (user === undefined) return <StatusPage title={t("upgradeTitle")} />
   if (!user) {
     return (
-      <Page title={t("upgradeTitle")} text={t("upgradeSignInFirst")}>
+      <StatusPage title={t("upgradeTitle")} text={t("upgradeSignInFirst")}>
         <OpenGemini />
-      </Page>
+      </StatusPage>
     )
   }
 
   return (
-    <Page title={t("upgradeTitle")} text={t("upgradeSubtitle")}>
+    <StatusPage title={t("upgradeTitle")} text={t("upgradeSubtitle")}>
       <button
         type="button"
         className="options-button"
@@ -135,7 +87,7 @@ const UpgradeView = () => {
         onClick={() => openCheckout("monthly")}>
         {t("upgradeMonthly")}
       </button>
-    </Page>
+    </StatusPage>
   )
 }
 
@@ -187,14 +139,14 @@ const IndexOptions = () => {
   const [title, text] = TEXTS[view]
 
   return (
-    <Page view={view} title={title ? t(title) : "Gemfolders"} text={t(text)}>
+    <StatusPage view={view} title={title ? t(title) : "Gemfolders"} text={t(text)}>
       {view !== "signing-in" && <OpenGemini />}
       {view === "idle" && (
         <a className="options-button options-button-outline" href={UPGRADE_HASH}>
           {t("upgradeLink")}
         </a>
       )}
-    </Page>
+    </StatusPage>
   )
 }
 

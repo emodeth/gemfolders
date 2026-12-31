@@ -3,6 +3,7 @@ import toast from "react-hot-toast"
 import { Send } from "lucide-react"
 
 import { sendMagicLink } from "~lib/magicLink"
+import { clearSignInIntent } from "~lib/signInIntent"
 import { Input } from "~components/ui/Input"
 import { useI18n } from "~lib/i18n"
 
@@ -15,6 +16,8 @@ function MagicLinkLogin() {
     e.preventDefault()
     setLoading(true)
     try {
+      // Signing in here must not resume a purchase given up earlier.
+      await clearSignInIntent()
       await sendMagicLink(email)
       toast.success(t("magicSent"))
     } catch (error) {

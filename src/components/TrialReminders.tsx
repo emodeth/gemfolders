@@ -1,4 +1,4 @@
-import { Clock, X } from "lucide-react"
+import { X } from "lucide-react"
 import React, { useEffect, useState } from "react"
 import toast from "react-hot-toast"
 
@@ -24,7 +24,7 @@ const useNow = (intervalMs: number) => {
   return now
 }
 
-/** Calm, dismissible sidebar banner shown in the last 2 days of the trial. */
+/** Dismissible banner at the bottom of the panel in the last 2 days of the trial. */
 export const TrialEndingBanner: React.FC = () => {
   const { userAccess } = useSubscription()
   const { onOpen } = useModal()
@@ -56,37 +56,41 @@ export const TrialEndingBanner: React.FC = () => {
     chrome.storage.local.set({ [BANNER_DISMISSED_KEY]: trialId })
   }
 
+  const upgrade = () => {
+    track("paywall_viewed", { reason: "upgrade_click" })
+    onOpen("funnel", { step: "plans", intent: "buy" })
+  }
+
   return (
     <div
       role="status"
-      className="organizer-mb-3 organizer-flex organizer-items-start organizer-gap-2 organizer-rounded-lg organizer-bg-bg-surface-hover organizer-p-3 organizer-text-text-primary">
-      <Clock
-        size={16}
-        aria-hidden="true"
-        className="organizer-mt-0.5 organizer-shrink-0 organizer-text-text-secondary"
-      />
-      <div className="organizer-flex-1">
-        <div className="organizer-text-sm organizer-font-medium">
-          {phase.daysLeft === 1
-            ? t("trialEndsInOne")
-            : t("trialEndsInOther", { count: phase.daysLeft })}
+      data-trial-banner
+      className="organizer-mt-3 organizer-flex organizer-shrink-0 organizer-flex-col organizer-gap-2.5 organizer-rounded-lg organizer-bg-bg-surface-hover organizer-px-3 organizer-pb-3 organizer-pt-2.5 organizer-text-text-primary">
+      <div>
+        <div className="organizer-flex organizer-items-start organizer-justify-between organizer-gap-2">
+          <div className="organizer-text-[13px] organizer-font-medium organizer-leading-[22px]">
+            {phase.daysLeft === 1
+              ? t("trialEndsInOne")
+              : t("trialEndsInOther", { count: phase.daysLeft })}
+          </div>
+          <button
+            type="button"
+            onClick={dismiss}
+            aria-label={t("dismiss")}
+            className="organizer--mr-1 organizer-flex organizer-h-[22px] organizer-w-[22px] organizer-shrink-0 organizer-items-center organizer-justify-center organizer-rounded-full organizer-text-text-secondary hover:organizer-bg-bg-surface hover:organizer-text-text-primary">
+            <X size={14} aria-hidden="true" />
+          </button>
         </div>
-        <div className="organizer-mt-0.5 organizer-text-xs organizer-text-text-secondary">
+        <div className="organizer-text-xs organizer-text-text-secondary">
           {t("trialEndingBody")}
         </div>
-        <button
-          type="button"
-          onClick={() => onOpen("paywall", { reason: "upgrade_click" })}
-          className="organizer-mt-2 organizer-text-xs organizer-font-semibold organizer-text-[var(--color-primary)] hover:organizer-underline">
-          {t("seePlans")}
-        </button>
       </div>
       <button
         type="button"
-        onClick={dismiss}
-        aria-label={t("dismiss")}
-        className="organizer-rounded-full organizer-p-1 organizer-text-text-secondary hover:organizer-bg-bg-surface hover:organizer-text-text-primary">
-        <X size={14} />
+        data-trial-upgrade
+        onClick={upgrade}
+        className="organizer-flex organizer-h-9 organizer-w-full organizer-items-center organizer-justify-center organizer-rounded-lg organizer-bg-primary organizer-text-[13px] organizer-font-semibold organizer-text-white organizer-transition-colors hover:organizer-bg-primary-hover">
+        {t("upgradeLink")}
       </button>
     </div>
   )

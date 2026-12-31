@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useRef, type ReactNode } from "react"
+import { track } from "../lib/analytics"
 import { createFolder, deleteFolder, getFolders, renameFolder, updateFolderColor, addChatsToFolder, moveNodes, removeChatsFromFolders, saveFoldersLocal, type Folder, type ChatToAdd } from "../lib/storage"
 import { planBulkMove } from "../lib/bulkActions"
 import { pullFolders, pushFolders, shouldPullFromCloud } from "../lib/cloudStorage"
@@ -190,6 +191,7 @@ export const FolderProvider: React.FC<{ children: ReactNode }> = ({ children }) 
     try {
       const updatedFolders = await moveNodes(plan.moveIds, targetFolderId, plan.index)
       updateFoldersAndSync(updatedFolders)
+      track("bulk_move_used", { item_count: plan.moveIds.length })
       return true
     } catch (error) {
       console.error("Failed to move selection:", error)

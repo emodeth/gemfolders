@@ -20,7 +20,8 @@ const getGeminiTheme = (): "dark" | "light" => {
     return "light"
   }
 
-  return "dark"
+  // The rewritten page keeps its theme on <html> instead of a body class.
+  return document.documentElement.style.colorScheme === "light" ? "light" : "dark"
 }
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({
@@ -43,7 +44,11 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({
 
     const applyTheme = (newTheme: "dark" | "light") => {
       setEffectiveTheme(newTheme)
-      document.documentElement.dataset.theme = newTheme
+      // On Gemini this attribute is Google's own: writing it would switch
+      // Gemini's theme. Our UI reads the theme from ThemeWrapper.
+      if (location.hostname !== "gemini.google.com") {
+        document.documentElement.dataset.theme = newTheme
+      }
     }
 
     if (theme === "gemini") {
@@ -55,15 +60,17 @@ export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({
 
       const observer = new MutationObserver((mutations) => {
         for (const mutation of mutations) {
-          if (mutation.type === "attributes" && mutation.attributeName === "class") {
-            syncGeminiTheme()
-          }
+          if (mutation.type === "attributes") syncGeminiTheme()
         }
       })
 
       observer.observe(document.body, {
         attributes: true,
         attributeFilter: ["class"]
+      })
+      observer.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["style", "data-theme"]
       })
 
       return () => observer.disconnect()

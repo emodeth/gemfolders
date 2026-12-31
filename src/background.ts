@@ -6,6 +6,7 @@ import {
 import { detectBrowser, supportsChromeAuthToken } from "~lib/browser"
 import { ACTIVE_DISCOUNT_CODE } from "~lib/featureFlags"
 import { handleInstalled, refreshUninstallUrl } from "~lib/installFlow"
+import { saveSignInIntent } from "~lib/signInIntent"
 import { supabase } from "~lib/supabase"
 import {
   buildGoogleAuthUrl,
@@ -13,7 +14,11 @@ import {
   GOOGLE_WEB_AUTH_NOT_CONFIGURED,
   parseAuthRedirect
 } from "~lib/webAuthFlow"
-import { buildCheckoutUrl, POLAR_CHECKOUT_LINKS } from "~types/subscription"
+import {
+  alreadyHasPlan,
+  buildCheckoutUrl,
+  POLAR_CHECKOUT_LINKS
+} from "~types/subscription"
 
 export type GoogleAuthMessage = {
   type: "GOOGLE_SIGN_IN"
@@ -81,6 +86,22 @@ async function openCheckout(plan: "lifetime" | "monthly"): Promise<boolean> {
     url: buildCheckoutUrl(POLAR_CHECKOUT_LINKS[plan], user, ACTIVE_DISCOUNT_CODE)
   })
   return true
+}
+
+/**
+ * True when the signed-in user has this plan, or when that could not be read:
+ * they may have paid already, so the checkout must not open right away.
+ */
+async function mayHavePlan(plan: "lifetime" | "monthly"): Promise<boolean> {
+  const { data } = await supabase.auth.getSession()
+  const userId = data.session?.user?.id
+  if (!userId) return false
+  const { data: access, error } = await supabase
+    .from("user_access")
+    .select("access_status, current_period_end")
+    .eq("user_id", userId)
+    .maybeSingle()
+  return error !== null || alreadyHasPlan(access, plan)
 }
 
 async function handleGoogleSignIn(): Promise<GoogleAuthResponse> {
@@ -228,13 +249,18 @@ chrome.runtime.onMessageExternal.addListener(
       ;(async () => {
         try {
           // Yearly was retired; old website buttons fall back to lifetime.
-          if (
-            await openCheckout(request.plan === "Monthly" ? "monthly" : "lifetime")
-          ) {
+          const plan = request.plan === "Monthly" ? "monthly" : "lifetime"
+          if (await mayHavePlan(plan)) {
+            // Gemini opens, looks again, and says that they already have Pro,
+            // shows the plans or goes on to the checkout (SignInContinuation).
+            await saveSignInIntent({ kind: "buy", plan })
+            await chrome.tabs.create({ url: "https://gemini.google.com/app" })
+            sendResponse({ success: true, message: "Opened Gemini" })
+          } else if (await openCheckout(plan)) {
             sendResponse({ success: true, message: "Redirecting to payment" })
           } else {
             chrome.tabs.create({
-              url: chrome.runtime.getURL("tabs/login-required.html")
+              url: chrome.runtime.getURL(`tabs/login-required.html?plan=${plan}`)
             })
             sendResponse({
               success: false,

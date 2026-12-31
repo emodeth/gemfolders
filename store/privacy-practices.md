@@ -1,6 +1,6 @@
 # Chrome Web Store: Privacy practices tab
 
-Ready-to-paste answers for the **Privacy practices** tab of the Chrome Web Store developer dashboard. Each answer below matches the code of version 2.1.0 (`package.json` manifest, `src/lib/analyticsBackground.ts`, `src/lib/analyticsSchema.ts`, `src/lib/storage.ts`, `src/lib/cloudStorage.ts`). Update this file if any of those change.
+Ready-to-paste answers for the **Privacy practices** tab of the Chrome Web Store developer dashboard. Each answer below matches the code of version 2.1.1 (`package.json` manifest, `src/lib/analyticsBackground.ts`, `src/lib/analyticsSchema.ts`, `src/lib/storage.ts`, `src/lib/cloudStorage.ts`). Update this file if any of those change.
 
 ---
 
@@ -63,13 +63,13 @@ All JavaScript is bundled in the extension package. The extension only exchanges
 | Personal communications | No | Chat messages are never read or transmitted. |
 | Location | No | |
 | Web history | No | The extension does not record browsing history. It only stores the URLs of Gemini chats that the user explicitly puts in a folder or bookmarks. |
-| User activity | **Yes** | Anonymous feature usage counts sent to PostHog (e.g. folder created, search used, paywall viewed) and layout-breakage errors. No clicks, keystrokes or page content. Opt-out in Settings. |
+| User activity | **Yes** | Anonymous feature usage counts sent to PostHog (e.g. folder created, search used, prompt inserted, paywall viewed), one "active today" signal per day, and layout-breakage errors. No clicks, keystrokes or page content. Opt-out in Settings. |
 | Website content | No (see owner note) | |
 
 ### What is NOT collected (state this if a free-text field is offered)
 
 ```
-Gemfolders never collects or sends chat messages, prompts, chat titles, folder names or email addresses to analytics. Analytics events contain only feature usage counts, extension version, browser, UI language, plan tier, days since install and Gemini layout-breakage errors, keyed by a random install ID (linked to the Supabase account ID after sign-in). Users can turn analytics off in Settings ("Share anonymous usage data"; on by default). The uninstall survey on gemfolders.com sends only the selected reason, extension version, browser, days since install and whether a comment was written.
+Gemfolders never collects or sends chat messages, prompts, chat titles, folder names or email addresses to analytics. Analytics events contain only feature usage counts, extension version, browser, UI language, plan tier, days since install, which version of the Gemini page is shown and Gemini layout-breakage errors, keyed by a random install ID (linked to the Supabase account ID after sign-in). Users can turn analytics off in Settings ("Share anonymous usage data"; on by default). The uninstall survey on gemfolders.com sends only the selected reason, extension version, browser, days since install and whether a comment was written.
 ```
 
 > **Owner note (please decide before submitting):** when a user is signed in, their folders, bookmarks and saved prompts, which include **chat titles and chat URLs**, are synced to Supabase under their own account (RLS, owner-only). This is user-initiated storage for the product's single purpose, not analytics, but Google's "Website content" category covers "text … or hyperlinks" from pages. If you want to be conservative, also tick **Website content**; the extra box does no harm. Also check whether PostHog's "Discard client IP data" project setting is on: the extension never sends an IP property, but PostHog can see the request IP of any HTTP call unless that setting is enabled.

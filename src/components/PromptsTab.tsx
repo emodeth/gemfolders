@@ -7,6 +7,7 @@ import { usePrompts } from "~context/PromptContext"
 import { useTierLimits } from "~context/TierLimitsContext"
 import { findPromptInput } from "~lib/geminiDom"
 import { useI18n } from "~lib/i18n"
+import { track } from "~lib/analytics"
 import { insertTextIntoPromptBox } from "~lib/promptInsert"
 import {
   formatPromptShortcut,
@@ -60,6 +61,7 @@ const PromptsTab: React.FC = () => {
       return
     }
     insertTextIntoPromptBox(input, prompt.text)
+    track("prompt_inserted")
   }
 
   const chipClass = (active: boolean) =>

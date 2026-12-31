@@ -45,3 +45,7 @@ export const DOM_BREAKAGE_NOTICE_ENABLED = true
 // Opens a "What's new" tab after an extension update. Off by default so
 // updates stay silent.
 export const WHATS_NEW_TAB_ENABLED = false
+
+// People who already use Gemfolders see "What's new" once per value, on top of
+// Gemini. Change it only when there is something worth telling them.
+export const WHATS_NEW_VERSION = "2.1"
