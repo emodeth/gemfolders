@@ -15,8 +15,8 @@ import {
   parseAuthRedirect
 } from "~lib/webAuthFlow"
 import {
+  alreadyHasPlan,
   buildCheckoutUrl,
-  hasPaidAccess,
   POLAR_CHECKOUT_LINKS
 } from "~types/subscription"
 
@@ -88,20 +88,20 @@ async function openCheckout(plan: "lifetime" | "monthly"): Promise<boolean> {
   return true
 }
 
-/** Buying lifetime access on top of a monthly plan stays possible. */
-async function alreadyHasPlan(plan: "lifetime" | "monthly"): Promise<boolean> {
+/**
+ * True when the signed-in user has this plan, or when that could not be read:
+ * they may have paid already, so the checkout must not open right away.
+ */
+async function mayHavePlan(plan: "lifetime" | "monthly"): Promise<boolean> {
   const { data } = await supabase.auth.getSession()
   const userId = data.session?.user?.id
   if (!userId) return false
-  const { data: access } = await supabase
+  const { data: access, error } = await supabase
     .from("user_access")
     .select("access_status, current_period_end")
     .eq("user_id", userId)
     .maybeSingle()
-  return (
-    hasPaidAccess(access) &&
-    (plan === "monthly" || access?.access_status === "lifetime")
-  )
+  return error !== null || alreadyHasPlan(access, plan)
 }
 
 async function handleGoogleSignIn(): Promise<GoogleAuthResponse> {
@@ -250,11 +250,12 @@ chrome.runtime.onMessageExternal.addListener(
         try {
           // Yearly was retired; old website buttons fall back to lifetime.
           const plan = request.plan === "Monthly" ? "monthly" : "lifetime"
-          if (await alreadyHasPlan(plan)) {
-            // Gemini opens and says that they already have Pro.
+          if (await mayHavePlan(plan)) {
+            // Gemini opens, looks again, and says that they already have Pro,
+            // shows the plans or goes on to the checkout (SignInContinuation).
             await saveSignInIntent({ kind: "buy", plan })
             await chrome.tabs.create({ url: "https://gemini.google.com/app" })
-            sendResponse({ success: true, message: "Already Pro" })
+            sendResponse({ success: true, message: "Opened Gemini" })
           } else if (await openCheckout(plan)) {
             sendResponse({ success: true, message: "Redirecting to payment" })
           } else {

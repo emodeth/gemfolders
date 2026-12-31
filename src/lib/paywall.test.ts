@@ -1,4 +1,5 @@
 import {
+  alreadyHasPlan,
   buildCheckoutUrl,
   hasActiveAccess,
   resolveAccessLevel
@@ -14,6 +15,35 @@ const NOW = new Date("2026-12-21T12:00:00Z")
 const DAY = 24 * 60 * 60 * 1000
 const inDays = (d: number) => new Date(NOW.getTime() + d * DAY).toISOString()
 const counts = { totalFolderCount: 10, bookmarkCount: 10 }
+
+describe("alreadyHasPlan", () => {
+  const access = (
+    access_status: "free" | "trial" | "pro" | "yearly" | "premium" | "lifetime",
+    days: number | null
+  ) => ({
+    access_status,
+    current_period_end: days === null ? null : inDays(days)
+  })
+
+  it("lets subscribers buy lifetime access, but not a second subscription", () => {
+    for (const status of ["pro", "yearly", "premium"] as const) {
+      expect(alreadyHasPlan(access(status, 10), "lifetime", NOW)).toBe(false)
+      expect(alreadyHasPlan(access(status, 10), "monthly", NOW)).toBe(true)
+    }
+  })
+
+  it("covers both plans with lifetime access", () => {
+    expect(alreadyHasPlan(access("lifetime", null), "lifetime", NOW)).toBe(true)
+    expect(alreadyHasPlan(access("lifetime", null), "monthly", NOW)).toBe(true)
+  })
+
+  it("lets free, trial and expired accounts buy either plan", () => {
+    for (const row of [null, access("free", null), access("trial", 3), access("pro", -1)]) {
+      expect(alreadyHasPlan(row, "lifetime", NOW)).toBe(false)
+      expect(alreadyHasPlan(row, "monthly", NOW)).toBe(false)
+    }
+  })
+})
 
 describe("selectPaywallHeadline", () => {
   it("asks for the next folder on the folder limit", () => {

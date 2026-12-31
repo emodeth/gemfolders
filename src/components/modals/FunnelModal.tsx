@@ -20,6 +20,7 @@ import { TRIAL_DAYS, TRIAL_REMINDER_DAYS } from "../../lib/paywall"
 import { clearSignInIntent, saveSignInIntent } from "../../lib/signInIntent"
 import { FREE_TIER_LIMITS, NOT_LOGGED_IN_LIMITS } from "../../lib/tierLimits"
 import { toAnchorRect } from "../../lib/utils"
+import { alreadyHasPlan } from "../../types/subscription"
 import GoogleIcon from "../ui/GoogleIcon"
 import { highlightPro } from "./paywallUi"
 import { buyPlanLabel, PlanOptions, type PlanId } from "./PlanOptions"
@@ -117,8 +118,15 @@ const FunnelModal: React.FC = () => {
     data as FunnelData
   const { user, refreshSession } = useAuth()
   const { settings, updateSettings } = useSettings()
-  const { isPro, isTrial, isUnknown, trialAvailable, startTrial, refreshSubscription } =
-    useSubscription()
+  const {
+    userAccess,
+    isPro,
+    isTrial,
+    isUnknown,
+    trialAvailable,
+    startTrial,
+    refreshSubscription
+  } = useSubscription()
   const { totalFolderCount } = useTierLimits()
   const { t } = useI18n()
   const [busy, setBusy] = useState(false)
@@ -129,6 +137,8 @@ const FunnelModal: React.FC = () => {
 
   const buying = intent === "buy"
   const paid = isPro && !isTrial
+  // Someone on the monthly plan who buys lifetime access has `paid` already.
+  const purchased = alreadyHasPlan(userAccess, plan ?? planId)
   const canTry = !isUnknown && (!user || trialAvailable)
   const limits = user ? FREE_TIER_LIMITS : NOT_LOGGED_IN_LIMITS
 
@@ -159,7 +169,7 @@ const FunnelModal: React.FC = () => {
   // Payment happens in another tab; look again when the user comes back.
   useEffect(() => {
     if (step !== "paying") return
-    if (paid) {
+    if (purchased) {
       onOpen("funnel", { step: "done", intent: "buy" })
       return
     }
@@ -168,7 +178,7 @@ const FunnelModal: React.FC = () => {
     }
     document.addEventListener("visibilitychange", onVisible)
     return () => document.removeEventListener("visibilitychange", onVisible)
-  }, [step, paid, onOpen, refreshSubscription])
+  }, [step, purchased, onOpen, refreshSubscription])
 
   const markSeen = () => {
     if (settings.hasSeenOnboarding && settings.whatsNewSeen === WHATS_NEW_VERSION) return
